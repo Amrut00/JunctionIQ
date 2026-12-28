@@ -1,3 +1,11 @@
+# Phase 2.2.1 complete
+
+Added the [interactive live dashboard](docs/dashboard.md) using the existing 2.1 protocol. The guide covers Windows setup, commands, scene geometry, interpolation and metric populations. Node 26.1.0 and npm 11.14.1 were used. Frontend type checking, lint, eight tests and production build passed. The environment check, pip check and 80 Python tests passed.
+
+Headless Chrome exercised balanced, directional imbalance, heavy and U-turn-heavy traffic with seed 42, all playback speeds, pause, step, reset, seed and horizon changes, refresh, two synchronized clients, camera, fullscreen and backend restart. At 1366×768 and 1920×1080 the document fit the viewport. Heavy traffic at 20× on the larger viewport produced WebGL draws on 179 distinct animation timestamps in 3.0012 wall seconds (59.6/s). This short headless sample measures rendering activity, not physical display refresh.
+
+Chrome logged two connection refusals during the intentional server outage. It rejoined the new paused session automatically. A forced browser closure initially stalled Windows server shutdown. Added page lifecycle cleanup and documented a bounded Uvicorn shutdown. Final controlled server stops completed cleanly. Screenshots are local under outputs/. Detailed analytics, comparisons and adaptive control remain pending.
+
 # Phase 2.1 complete
 
 Phase 1.4 passed manual visual verification. Added [local REST controls and WebSocket streaming](docs/backend.md), a dedicated SUMO worker, versioned snapshots and a standalone client. Scenario resets retain the network and immediate demand edits now coexist with future events. Added regression and loopback tests for ordering, replay, concurrent controls, reconnect, failure recovery and shutdown.

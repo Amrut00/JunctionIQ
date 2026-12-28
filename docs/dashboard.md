@@ -1,0 +1,58 @@
+# Live dashboard · Phase 2.2.1
+
+Use two PowerShell terminals at the repository root. The [Windows setup](../README.md) supplies the project virtual environment and SUMO 1.29.0. Development used Node 26.1.0 and npm 11.14.1. Use the committed lockfile. No additional image or font service is needed.
+
+## Start the simulation server
+
+```powershell
+Set-Location C:\Users\patha\Desktop\JunctionIQ
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install --only-binary=:all: -r requirements.txt
+& $py -m uvicorn junctioniq.api.main:app --host 127.0.0.1 --port 8000 --workers 1 --ws websockets-sansio --timeout-graceful-shutdown 5
+```
+
+## Start the browser client
+
+```powershell
+Set-Location C:\Users\patha\Desktop\JunctionIQ\frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [the dashboard](http://127.0.0.1:5173). Press Ctrl+C in each terminal when finished. The backend owns the shared session. Closing a tab leaves it running. Use one server worker. If an existing backend is already running, connect to it directly.
+
+The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.0.1:8000/ws`. Copy `frontend/.env.example` to `frontend/.env.local` to override VITE_API_URL and VITE_WS_URL, then restart Vite. Public Vite variables must never contain credentials. The [backend origin list](backend.md) allows HTTP localhost and 127.0.0.1 on 5173 and 8000. The Vite port is strict to prevent accidental origin changes.
+
+## Manual walkthrough
+
+1. Check the green SUMO indicator. The server starts paused with balanced traffic. Single step advances 0.5 simulated seconds. Play, change speed, then pause. The dashboard reports the backend state shared across tabs.
+2. Choose Heavy or U-turn heavy. Changing the scenario, seed or duration initializes a fresh paused generation for **all clients**. Apply a number with Enter or by leaving its field. Reset preserves the current configuration. Restart after the horizon starts a new run.
+3. Scroll to zoom at the pointer, drag to pan, or use the camera buttons. Reset camera restores the close junction view. Fit network includes the full approach lengths. Fullscreen expands the map. Use Escape to return. Settings toggles the north marker.
+4. Open another tab and step from either client. Refresh to rejoin the live session. Stop the backend to verify that the scene clears and the client retries. Restart the backend to receive the new generation. Failed WebSocket connection attempts can appear in the browser console while offline.
+5. Controller is fixed time. Compare and Benchmarks are marked upcoming. Expand Metric definitions to review the sidebar scope.
+
+## Data and rendering
+
+The frontend uses [protocol 2.1](backend.md). It obtains presets and speeds from GET /scenarios on connection. Controls submit POST requests with the current generation. The stream remains authoritative. Duplicate sequence numbers and earlier generations are ignored. A fresh cursor on reconnect allows a restarted server to begin at generation 1. Retries start at 500 ms and back off to 10 seconds. The dashboard never generates traffic or starts SUMO.
+
+The static canvas combines the SUMO junction polygon, road boundary endpoints, lane polylines, permitted movement arrows and stop segments. It redraws on scene, camera or size changes. Roof, foliage and asphalt textures are procedural. PixiJS displays pooled vehicle sprites and signals over this layer, using WebGL with Canvas fallback. The device pixel ratio is capped at 2. The four fixed-time approach signals use controlled origins and outside stop-segment endpoints.
+
+SUMO reports the front bumper in metres east and north, with clockwise degrees from north. Sprites use top-centre anchors and inverted world Y. A buffer of up to six snapshots interpolates approximately one step behind received time, using the playback speed and a smoothed arrival clock. Curves use distances along the route's incoming, internal and outgoing lane shapes. Headings follow the shortest angular distance. Motion stops at the latest known pose. Pausing or changing generation clears interpolation. A large frame gap can cause a visible jump. The displayed signal uses the same source frame as the animation. The remaining time and progress use reported phase timing.
+
+The sidebar consumes separate analytics snapshots, normally every two simulated seconds. Values may differ momentarily from the interpolated scene. Active includes all vehicles in the network, including internal and departing traffic. Mean wait is current continuous waiting time across those active vehicles in seconds. A dash means unavailable. Crossed counts verified crossings since initialization. Queued and the four approach bars use halted incoming vehicles below 0.1 m/s across full lane lengths. Bars scale to the largest directional queue. The 100 m detection zone is separate and unused here.
+
+## Verification
+
+```powershell
+Set-Location C:\Users\patha\Desktop\JunctionIQ\frontend
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+Set-Location ..
+.\.venv\Scripts\python.exe scripts/check_environment.py
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The frontend tests use Node's built-in TypeScript support. Browser review used local headless Chrome with a disposable Vite server and real Uvicorn, TraCI and SUMO. Screenshots, local automation dependencies and build outputs stay outside Git.

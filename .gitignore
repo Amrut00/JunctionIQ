@@ -14,6 +14,10 @@ htmlcov/
 *.tmp
 .env
 .env.*
+!frontend/.env.example
+frontend/coverage/
+frontend/test-results/
+*.tsbuildinfo
 !.env.example
 secrets/
 *.pem

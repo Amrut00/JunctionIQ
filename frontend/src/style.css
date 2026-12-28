@@ -1,0 +1,503 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+:root {
+	font-family: "Inter Variable", sans-serif;
+	color: #f4f6fa;
+	--line: #3d4756;
+	--panel: #161c24;
+	--green: #37f3a5;
+	--gap: clamp(12px, 1vw, 20px);
+	font-size: clamp(14px, 1.14vw, 22px);
+	color-scheme: dark;
+	font-variant-numeric: tabular-nums;
+}
+#root {
+	height: 100dvh;
+	display: flex;
+	flex-direction: column;
+}
+header,
+.toolbar {
+	padding: 0 1.65vw;
+	border-bottom: 1px solid var(--line);
+	background: #11161e;
+}
+header {
+	height: 6.6vh;
+	min-height: 50px;
+	gap: 5vw;
+}
+.brand {
+	gap: 1vw;
+	font-size: 1.68rem;
+	letter-spacing: -0.035em;
+}
+.brand img {
+	height: 2.28rem;
+}
+.brand span,
+.green {
+	color: var(--green);
+}
+nav {
+	gap: 2.3vw;
+	font-size: 1.08rem;
+}
+nav b {
+	position: relative;
+	display: grid;
+	align-items: center;
+	height: 100%;
+}
+nav b:after {
+	content: "";
+	position: absolute;
+	bottom: 2px;
+	inset-inline: -0.45rem;
+	height: 4px;
+	border-radius: 4px;
+	background: var(--green);
+}
+button,
+select,
+summary {
+	cursor: pointer;
+}
+button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+}
+button:disabled {
+	cursor: default;
+	opacity: 0.55;
+}
+:where(nav) button:disabled {
+	opacity: 1;
+	color: #c5cbd6;
+}
+:where(nav) svg {
+	display: none;
+}
+nav small {
+	font-size: 0.56rem;
+	text-transform: uppercase;
+	color: #9aa7b8;
+	border: 1px solid var(--line);
+	padding: 0.09rem 0.28rem;
+	border-radius: 4px;
+	letter-spacing: 0.04em;
+}
+svg {
+	width: 1.28rem;
+	height: 1.28rem;
+}
+.connection {
+	font-size: 0.91rem;
+}
+i {
+	width: 0.79rem;
+	height: 0.79rem;
+	display: inline-block;
+	border-radius: 100%;
+	background: currentColor;
+}
+.settings {
+	border-left: 1px solid #47515f;
+	padding-left: 1.65vw;
+	margin-left: -3.35vw;
+}
+:where(button:hover:not(:disabled)),
+summary:hover {
+	color: var(--green);
+}
+.toolbar {
+	height: 7.7vh;
+	min-height: 58px;
+	gap: 1.65vw;
+	white-space: nowrap;
+	font-size: 0.95rem;
+}
+label,
+.controller,
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+}
+.actions {
+	gap: 0.8rem;
+}
+.toolbar input,
+.toolbar select,
+.toolbar button,
+.controller span,
+.camera button {
+	height: 2.36rem;
+	padding: 0 0.78rem;
+	background: #1a212b;
+	border: 1px solid #596574;
+	border-radius: 0.4rem;
+	font-weight: 560;
+}
+.toolbar button {
+	min-width: 2.4rem;
+	padding: 0 0.58rem;
+}
+.toolbar input {
+	width: 4.8rem;
+	appearance: textfield;
+}
+.toolbar input::-webkit-inner-spin-button {
+	appearance: none;
+}
+.choice {
+	position: relative;
+}
+.choice svg {
+	position: absolute;
+	right: 0.65rem;
+	top: 0.63rem;
+	width: 1.05rem;
+	height: 1.05rem;
+	pointer-events: none;
+}
+.toolbar select {
+	appearance: none;
+	padding-right: 2.1rem;
+}
+.toolbar select[aria-label="Scenario"] {
+	width: 14.1rem;
+}
+.toolbar select[aria-label="Speed"] {
+	width: 5.2rem;
+}
+.controller span {
+	display: flex;
+	align-items: center;
+}
+.toolbar .primary {
+	background: var(--green);
+	color: #051914;
+	border-color: transparent;
+	font-size: 1.05rem;
+	font-weight: 650;
+	width: 7.35rem;
+}
+.toolbar .primary:hover:not(:disabled) {
+	color: #051914;
+	background: #70ffc5;
+}
+main {
+	min-height: 0;
+	flex: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 72fr) minmax(0, 28fr);
+	gap: var(--gap);
+	padding: 1.7vh 0.7vw 1.2vh;
+}
+.map,
+section,
+dialog {
+	border: 1px solid var(--line);
+	background: var(--panel);
+	border-radius: 0.6rem;
+	box-shadow: 0 3px 12px #0002;
+}
+.map {
+	overflow: hidden;
+}
+.map:fullscreen {
+	border: none;
+	border-radius: 0;
+}
+canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+	touch-action: none;
+}
+canvas:active {
+	cursor: grabbing;
+}
+.loading {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: #11161e;
+	color: #bbc3cf;
+}
+.badge,
+.north,
+.camera button {
+	background: #0b111aea;
+	border: 1px solid #aeb5bb99;
+}
+.badge,
+.north,
+.camera {
+	position: absolute;
+}
+.badge {
+	top: 0.7rem;
+	left: 0.65rem;
+	gap: 0.6rem;
+	padding: 0.38rem 0.78rem;
+	border-radius: 0.45rem;
+}
+.badge span {
+	margin-left: 0.65rem;
+}
+.badge b {
+	font-weight: 600;
+}
+.north {
+	top: 1rem;
+	right: 1rem;
+	border-radius: 100%;
+	width: 3.18rem;
+	height: 3.18rem;
+	display: grid;
+	place-content: center;
+	text-align: center;
+	font-size: 0.84rem;
+	font-weight: 700;
+}
+.north span {
+	background: white;
+	clip-path: polygon(50% 0, 100% 100%, 50% 77%, 0 100%);
+	width: 1rem;
+	height: 1.1rem;
+}
+.camera {
+	right: 1rem;
+	bottom: 1rem;
+	display: grid;
+	gap: 3px;
+}
+.camera button {
+	padding: 0;
+	width: 2.18rem;
+	height: 2.18rem;
+}
+.camera button:last-child {
+	margin-top: 0.22rem;
+}
+aside {
+	display: grid;
+	grid-template-rows: 1.05fr 1.78fr 1.94fr;
+	gap: var(--gap);
+	min-height: 0;
+}
+section {
+	padding: 1.7vh 1.36vw;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+h2 {
+	font-size: 1.39rem;
+	font-weight: 690;
+	letter-spacing: -0.03em;
+	line-height: 1.25;
+}
+.phase {
+	justify-content: space-between;
+	position: relative;
+}
+.phase strong,
+.row {
+	font-size: 1.1rem;
+}
+.phase small {
+	color: #b5c1d2;
+	font-size: 0.75rem;
+	align-self: flex-end;
+}
+.yellow {
+	color: #ffcb5d;
+}
+.red {
+	color: #ff6866;
+}
+.track {
+	background: #38424f;
+	overflow: hidden;
+	border-radius: 0.28rem;
+	height: 0.76rem;
+}
+.track div {
+	height: 100%;
+	background: currentColor;
+	border-radius: inherit;
+}
+.metrics > div {
+	margin-top: 1.6vh;
+}
+.metrics > div > div {
+	display: flex;
+	justify-content: center;
+	flex-direction: column;
+	padding-left: 0.65rem;
+}
+.metrics > div > div:nth-child(even) {
+	border-left: 1px solid #536070;
+	padding-left: 1.26rem;
+}
+.metrics > div > div:nth-child(n + 3) {
+	border-top: 1px solid #536070;
+}
+.metrics strong {
+	font-size: clamp(1.8rem, min(3vw, 5.7vh), 3rem);
+	font-weight: 700;
+	line-height: 1.14;
+	letter-spacing: -0.045em;
+}
+.metrics span {
+	color: #d8dee7;
+	font-size: 0.95rem;
+}
+.queues {
+	position: relative;
+	justify-content: space-between;
+}
+.row {
+	display: grid;
+	align-items: center;
+	grid-template-columns: 25% 14% 1fr;
+}
+.row b {
+	font-weight: 600;
+}
+.row .track {
+	height: 0.85rem;
+}
+details {
+	font-size: 0.76rem;
+	color: #aab6c6;
+}
+details[open] {
+	position: absolute;
+	inset: 0;
+	background: var(--panel);
+	padding: 1.3rem;
+	font-size: 0.9rem;
+	border-radius: inherit;
+	overflow: auto;
+}
+p {
+	margin-top: 0.9rem;
+	line-height: 1.6;
+	color: #c1cbd6;
+}
+dialog {
+	margin: auto;
+	width: min(90%, 24rem);
+	color: white;
+	padding: 1.5rem;
+}
+dialog label {
+	margin-top: 1rem;
+}
+dialog::backdrop {
+	background: #0009;
+}
+.alert {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 1rem;
+	padding: 0.8rem;
+	background: #541d27;
+	border-radius: 0.5rem;
+}
+@media (max-width: 1250px) {
+	.toolbar {
+		gap: 1vw;
+		padding: 0 0.8vw;
+		font-size: 0.88rem;
+	}
+	.actions {
+		gap: 0.45rem;
+	}
+	.toolbar select[aria-label="Scenario"] {
+		width: 12.8rem;
+	}
+	.toolbar input {
+		width: 4rem;
+	}
+}
+@media (max-width: 1100px) {
+	.controller,
+	.connection i,
+	nav small {
+		display: none;
+	}
+	header {
+		gap: 3vw;
+	}
+	.settings {
+		margin-left: -1vw;
+	}
+}
+@media (max-width: 940px), (max-height: 680px) {
+	#root {
+		height: auto;
+		min-height: 100dvh;
+	}
+	.toolbar {
+		flex-wrap: wrap;
+		height: auto;
+		padding: 10px;
+		gap: 10px;
+	}
+	main {
+		grid-template-columns: 1fr;
+	}
+	.map {
+		height: 68vh;
+	}
+	aside {
+		grid-template-columns: 1fr 1.3fr 1fr;
+		grid-template-rows: 235px;
+	}
+	.metrics strong {
+		font-size: 1.8rem;
+	}
+}
+@media (max-width: 760px) {
+	nav {
+		display: none;
+	}
+	aside {
+		grid-template-columns: 1fr;
+		grid-template-rows: 160px 235px 265px;
+	}
+	.actions {
+		margin-left: 0;
+	}
+	.connection {
+		font-size: 0.8rem;
+	}
+	.brand {
+		font-size: 1.38rem;
+	}
+	section {
+		padding: 16px;
+	}
+	main {
+		padding: 8px;
+	}
+	.map {
+		height: 60vh;
+	}
+	.badge {
+		font-size: 0.82rem;
+	}
+}

@@ -1,13 +1,14 @@
 # JunctionIQ roadmap
 
-Phases 0 through 2.1 are complete. The [local simulation backend](docs/backend.md) exposes the [extended simulation](docs/extended.md) over REST and WebSockets. The dashboard frontend remains pending. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 2.2.1 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
 | 0 | Environment preparation | Local tools, dependency checks and disposable TraCI run |
 | 1 | SUMO intersection and simulation | One four-way left-hand junction, validated movements, seeded demand and repeatable headless run |
 | 2.1 | Real-time backend | Single SUMO worker, multi-client WebSockets, REST controls and matched direct runs |
-| 2.2 | Interactive web dashboard | React visualization consuming the live protocol and verified against simulation time |
+| 2.2.1 | Interactive live dashboard | React and PixiJS, shared controls, signal timing, queue and crossing metrics |
+| 2.2.2 | Detailed analytics | Planned expansion of the live analytics sidebar |
 | 3 | Baseline controllers and signal safety | Fixed-time and adaptive rules with tested deterministic transitions |
 | 4 | Reinforcement learning | Gymnasium contract tests and seeded headless DQN training through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |

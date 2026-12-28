@@ -1,0 +1,73 @@
+import type { Geometry } from "../types.ts";
+export type ViewAction = "in" | "out" | "reset" | "fit";
+export class Camera {
+	x = 0;
+	y = 0;
+	scale = 1;
+	w = 0;
+	h = 0;
+	fitScale = 1;
+	home = 1;
+	cx = 0;
+	cy = 0;
+	dirty = true;
+	resize(w: number, h: number, g: Geometry) {
+		const [a, b, c, d] = g.bounds;
+		this.cx = (a + c) / 2;
+		this.cy = -(b + d) / 2;
+		this.fitScale = Math.min(w / (c - a), h / (d - b)) * 0.96;
+		this.home = Math.min(w / 96, h / 78);
+		this.w = w;
+		this.h = h;
+		this.action("reset");
+	}
+	action(v: ViewAction) {
+		if (v === "in" || v === "out") {
+			this.zoom(v === "in" ? 1.25 : 0.8);
+			return;
+		}
+		this.scale = v === "fit" ? this.fitScale : this.home;
+		this.x = this.w / 2 - this.cx * this.scale;
+		this.y = this.h / 2 - this.cy * this.scale;
+		this.dirty = true;
+	}
+	zoom(f: number, x = this.w / 2, y = this.h / 2) {
+		const next = Math.max(
+			this.fitScale,
+			Math.min(this.home * 4, this.scale * f),
+		);
+		this.x = x + ((this.x - x) * next) / this.scale;
+		this.y = y + ((this.y - y) * next) / this.scale;
+		this.scale = next;
+		this.dirty = true;
+	}
+	bind(el: HTMLCanvasElement) {
+		const abort = new AbortController(),
+			opt = { signal: abort.signal };
+		el.addEventListener(
+			"wheel",
+			(e) => {
+				e.preventDefault();
+				this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
+			},
+			{ ...opt, passive: false },
+		);
+		el.addEventListener(
+			"pointerdown",
+			(e) => el.setPointerCapture(e.pointerId),
+			opt,
+		);
+		el.addEventListener(
+			"pointermove",
+			(e) => {
+				if (el.hasPointerCapture(e.pointerId)) {
+					this.x += e.movementX;
+					this.y += e.movementY;
+					this.dirty = true;
+				}
+			},
+			opt,
+		);
+		return () => abort.abort();
+	}
+}
