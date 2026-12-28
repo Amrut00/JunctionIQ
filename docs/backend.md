@@ -1,0 +1,126 @@
+# JunctionIQ local backend 2.1
+
+## Windows quick start
+
+From the repository root in PowerShell with the [local SUMO setup](../README.md) installed, use one server process. Each process would create its own simulation.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install --only-binary=:all: -r requirements.txt
+& $py -m uvicorn junctioniq.api.main:app --host 127.0.0.1 --port 8000 --workers 1 --ws websockets-sansio
+```
+
+In a second PowerShell terminal, verify one snapshot. Omit `--once` to watch continuously. Ctrl+C disconnects the watcher. Stop the server with Ctrl+C in its own terminal.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/live_client.py --once
+```
+
+In another terminal, try the following sequence. The generation returned by initialization replaces the old generation for all clients.
+
+```powershell
+$base = 'http://127.0.0.1:8000'
+Invoke-RestMethod "$base/health"
+$g = (Invoke-RestMethod "$base/simulation/status").generation
+$setup = '{"scenario":"heavy","seed":42,"duration":180,"network":"extended"}'
+$s = Invoke-RestMethod "$base/simulation/initialize?generation=$g" -Method Post -ContentType application/json -Body $setup
+$g = $s.generation
+Invoke-RestMethod "$base/simulation/step?generation=$g" -Method Post
+Invoke-RestMethod "$base/simulation/speed?generation=$g" -Method Post -ContentType application/json -Body '{"speed":5}'
+$surge = '{"op":"surge","approach":"north","value":2.5,"time_s":30,"duration_s":60}'
+Invoke-RestMethod "$base/simulation/events?generation=$g" -Method Post -ContentType application/json -Body $surge
+Invoke-RestMethod "$base/simulation/events?generation=$g" -Method Post -ContentType application/json -Body '{"op":"inject","approach":"west","value":15}'
+Invoke-RestMethod "$base/simulation/start?generation=$g" -Method Post
+Start-Sleep -Seconds 3
+Invoke-RestMethod "$base/simulation/pause?generation=$g" -Method Post
+Invoke-RestMethod "$base/analytics/group?approach=north&lane=north_in_2&movement=uturn&type=car"
+Invoke-RestMethod "$base/analytics/summary"
+Invoke-RestMethod "$base/simulation/events"
+Invoke-RestMethod "$base/simulation/stop?generation=$g" -Method Post
+```
+
+## Ownership and controls
+
+A dedicated thread owns one headless Runner and every TraCI operation. The ASGI loop awaits futures from a 64-command FIFO. JSON strings cross the thread boundary. The worker uses monotonic deadlines and advances SUMO by 0.5 simulated seconds each step until the configured horizon, including empty periods. Playback changes only the deadline. SUMO remains available for inspection at the horizon. Stop or shutdown releases its process and temporary files.
+
+The service starts paused in extended balanced traffic with seed 42, 900 s horizon and 1× playback. Keep it on loopback. Browser origins are restricted to HTTP localhost or 127.0.0.1 on ports 5173 and 8000. Non-browser clients without Origin are accepted. Anyone with local access can control this session. There is no authentication, persistence or distributed coordination.
+
+Open [interactive API docs](http://127.0.0.1:8000/docs) while running. All POST paths require the current integer `?generation=G` from status. Requests are checked when executed. Concurrent commands are serialized. Refresh after 409. Repeating start, pause, resume, speed or stop in their target states is harmless. Each accepted step or injection is a separate action. Inspect state or the event log before retrying an ambiguous request.
+
+|Method and path|Meaning|
+|---|---|
+|GET /health|Worker liveness. Check simulation status separately for SUMO errors.|
+|GET /scenarios|Presets, variants, speeds and step length|
+|GET /simulation/status|Generation, state, time_s, speed, scenario, seed, duration, network and error|
+|GET /simulation/config|Resolved initial configuration|
+|POST /simulation/initialize|Replace session and pause. JSON accepts scenario, seed (0 to 2147483647), duration (0.5 to 3600 s on the grid), network (extended or legacy). Omitted fields take startup defaults. Use this endpoint to change seed or scenario. U-turn stress requires extended.|
+|POST /simulation/start or /simulation/resume|Run from current paused time|
+|POST /simulation/pause or /simulation/step|Pause or advance one paused step|
+|POST /simulation/reset or /simulation/restart|Recreate the configured session paused or running respectively. Clears live edits and history. These and initialize increment generation and retain playback speed.|
+|POST /simulation/speed|JSON `{"speed":10}`. Choices 0.5, 1, 2, 5, 10 and 20|
+|POST /simulation/stop|Release SUMO. Reset, restart or initialize to use it again.|
+|GET or POST /simulation/events|Read the ordered log or submit an event|
+|GET /analytics|Current full dashboard aggregates including fairness, incoming lane heat and detection zone|
+|GET /analytics/group|Optional combined approach, lane, movement and type filters. Lane uses full ID such as north_in_2.|
+|GET /analytics/summary|Runner episode counters including pending, arrivals and unfinished demand|
+|GET /analytics/history|Bounded samples and phase changes, separate from the live stream|
+|GET /vehicles/{id}|On-demand trip inspection. Unknown and future IDs return 404.|
+
+Errors use JSON such as `{"error":"Pause before single stepping"}`. Invalid inputs return 422 with field details where available, incompatible state or stale generation 409, denied browser origin 403 and worker failures or overload 503. If SUMO exits or fails to start, status reports error. Check the server log, correct the cause and reset using the current generation.
+
+### Demand events
+
+Use north, east, south or west. Omit time_s for the current simulation boundary. Future timestamps must be on the half-second grid before the horizon. Durations must fit. Examples are independent requests.
+
+```json
+{"op":"rate","approach":"east","value":600}
+{"op":"inject","approach":"west","value":15}
+{"op":"surge","approach":"north","value":2.5,"time_s":30,"duration_s":60}
+{"op":"pause","approach":"south"}
+{"op":"resume","approach":"south","time_s":120}
+```
+
+Rate is absolute vehicles/hour, 0–6000 per approach including composed effects. Injection accepts 1–100 vehicles. Surge multiplier is greater than 1 and at most 10. Overlapping surges multiply. Pause suspends rate-based arrivals until resume or another rate setting. Resume restores the underlying rate and any still-active surges. Explicit injections remain independent. The API limits each generation to 100 events.
+
+Events are sorted by simulated time with acceptance order breaking ties. Earlier edits rebuild the seeded future plan in sorted order. Active and pending departures remain intact. Save GET /simulation/events and GET /simulation/config before resetting. Replay with `Runner(scenario=config, runtime=True, events=log)`. See [demand and analytics definitions](extended.md).
+
+## Read-only WebSocket protocol
+
+Connect to `ws://127.0.0.1:8000/ws`. The server sends UTF-8 JSON text. The client need not send application messages. Every envelope carries version, kind, generation, seq (server-wide monotonically increasing message number), time_s (simulation seconds) and data. Examples below project selected fields.
+
+```json
+{"version":"2.1","kind":"static","generation":1,"seq":1,"time_s":0,"data":{"config":{"network":"extended","name":"balanced"}}}
+{"version":"2.1","kind":"analytics","generation":1,"seq":2,"time_s":0,"data":{"intersection":{"active":0,"queue":0,"crossed":0}}}
+{"version":"2.1","kind":"frame","generation":1,"seq":3,"time_s":0,"data":{"frame":1,"state":"paused","speed":1,"signal":{"stage":"north_green","elapsed_s":0},"remaining_s":20,"vehicles":[]}}
+```
+
+- **static** includes config, geometry and signals once upon connection or generation change. Geometry schema 1.4 contains lane and junction shapes, road boundaries, movement IDs, internal paths and linkIndex. Signal locations use stop-line segments keyed by incoming lane. Use the origin's color for its controlled links.
+- **frame** contains status fields, a per-generation frame counter, signal stage, approach colors, elapsed and remaining seconds, and vehicles. Fields include id, type, approach, movement (intent), lane, edge, x, y, heading, length, width, speed_mps, wait_s, halted and color. Coordinates are local metres east and north at the front bumper, heading is clockwise degrees from north. Each step and control state change publishes a frame.
+- **analytics** updates every two simulation seconds and on initialization, single steps, pause and finish. Its timestamp may precede the latest frame. Includes intersection, approaches, lanes, movements, types, fairness, pending, incoming and detection_zone. The nested dashboard contract retains version 1.4.
+- **status** replaces the active stream on stop or failure. Discard old scene data on status or generation change. Reconnects receive the latest batch for the current generation. Sequence gaps can include other message kinds. Use gaps in data.frame within a generation to count skipped vehicle frames.
+
+Each reader uses the latest immutable batch. One in-progress batch may finish as a newer one replaces the shared slot. Slow readers skip intermediate updates. Sends time out after five seconds. No chart buffer or full geometry is sent with vehicle updates.
+
+### Measurement scope
+
+Detection_zone counts the last 100 m of incoming lanes. Incoming covers full incoming lanes. Both report first entries over the trailing 30 simulated seconds, scaled to vehicles/hour using the elapsed portion at startup. Empty observation fields follow the original zero defaults. Intersection and group active counts include internal and departing vehicles. Queue counts halted incoming vehicles below 0.1 m/s. Current waits are continuous seconds. Stops, inserted IDs, cumulative stopped seconds and verified crossings accumulate from initialization. Throughput is crossings per elapsed simulation hour. Group means and percentiles without observations are null. Movement counts include intended movements and separately verified crossings. History retains 300 one-second samples. See [metric definitions and limits](extended.md) for fairness and spillback.
+
+## Verification
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py scripts/check_environment.py
+& $py -m pip check
+& $py -m pytest -q
+& $py -m benchmarks.backend
+```
+
+The benchmark starts a disposable Uvicorn server on an ephemeral loopback port. One uncompressed client reads an extended seed-42 session for 180 simulated seconds at 20× without warm-up. Timing runs from the start request through receipt of the finished frame. Counts exclude the initial paused snapshots and include the running transition. Payloads are mean UTF-8 JSON bytes without transport headers. All three episode summaries exactly matched direct unpaced static Runner runs.
+
+|Scenario|Wall s|Achieved|Frame Hz|Analytics Hz|Static B|Frame B|Analytics B|Skipped frames|Crossed|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|Balanced|9.044|19.902×|39.91|9.95|26902|5993|13439|0|31|
+|Heavy|9.032|19.929×|39.97|9.96|26901|16561|14145|0|75|
+|U-turn heavy|9.040|19.912×|39.93|9.96|26907|7351|13547|0|36|
+
+Each run delivered 361 frames and 90 analytics updates. These observations apply to one local reader and the measured workload. Larger demand, many clients and expensive queries can reduce achieved speed. The service prioritizes ordered simulation steps over real-time deadlines.

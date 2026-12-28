@@ -38,7 +38,7 @@ def test_extended_geometry_and_control():
             assert points[0] == (x,y)
             assert points[-1] == road["lanes"][item["to"] + "_0"]["shape"][0]
             assert all(max(abs(a-300),abs(b-300)) <= 20.5 for a,b in points)
-        r.reset(scenario="balanced")
+        r.reset(scenario="balanced", network="legacy")
         assert len(r.mapping) == 12
 
 

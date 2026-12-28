@@ -1,0 +1,242 @@
+"""Single owner for the simulation. Only JSON strings cross the worker boundary."""
+import asyncio
+from concurrent.futures import Future
+from dataclasses import asdict
+import json
+import logging
+from queue import Empty, Full, Queue
+from threading import Event, Thread
+from time import monotonic
+
+from junctioniq.simulation.runner import Runner
+from junctioniq.simulation.demand import load, presets
+
+SCENARIOS = (*presets(), "uturn_heavy")
+SPEEDS = (0.5, 1, 2, 5, 10, 20)
+
+
+def encode(value) -> str:
+    return json.dumps(value, allow_nan=False, separators=(",", ":"))
+
+
+class Problem(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def configuration(scenario="balanced", seed=42, duration=900, network="extended"):
+    if scenario not in SCENARIOS:
+        raise Problem(422, "Unknown scenario")
+    if scenario == "uturn_heavy":
+        if network != "extended":
+            raise Problem(422, "U-turn stress requires the extended network")
+        return load(network=network, seed=seed, duration=duration, rate_per_hour=420,
+                    name=scenario, turns=dict(left=.1, straight=.15, right=.25, uturn=.5))
+    return load(scenario, network=network, seed=seed, duration=duration)
+
+
+class Session:
+    def __init__(self):
+        self.commands = Queue(maxsize=64)
+        self.closing = Event()
+        self.thread = Thread(target=self.run, name="junctioniq-sumo")
+        self.latest = ()
+        self.loop = asyncio.get_running_loop()
+        self.changed = asyncio.Event()
+        self.pending_notice = Event()
+        self.runner = None
+        self.generation = self.seq = self.frame = 0
+        self.state = "stopped"
+        self.error = None
+        self.speed = 1
+        self.time = 0
+        self.cfg = configuration()
+        self.deadline = 0
+
+    async def call(self, name: str, **args) -> str:
+        result = Future()
+        if self.closing.is_set():
+            raise Problem(503, "Shutting down")
+        try:
+            self.commands.put_nowait((name, args, result))
+        except Full:
+            raise Problem(503, "Command queue full") from None
+        return await asyncio.wrap_future(result)
+
+    def status(self):
+        return dict(generation=self.generation, time_s=self.time, state=self.state,
+                    speed=self.speed, scenario=self.cfg["name"], seed=self.cfg["seed"],
+                    duration=self.cfg["duration"], network=self.cfg["network"], error=self.error)
+
+    def message(self, kind, data):
+        self.seq += 1
+        return self.seq, encode(dict(version="2.1", kind=kind, seq=self.seq,
+                                     generation=self.generation, time_s=self.time, data=data))
+
+    def analytics(self):
+        r = self.runner
+        data = r.analytics.dashboard()
+        for key in ("vehicles", "signal", "selected", "remaining_s"):
+            data.pop(key)
+        data.update(detection_zone=asdict(r.observation)["approaches"],
+                    incoming={s: asdict(a) for s, a in r.metrics.full.items()},
+                    fairness=r.analytics.fairness(), pending=len(r.metrics.pending))
+        return data
+
+    def publish(self, *, fresh=False, detail=False):
+        self.snapshot(fresh, detail)
+        if not self.pending_notice.is_set():
+            self.pending_notice.set()
+            self.loop.call_soon_threadsafe(self.notify)
+
+    def notify(self):
+        self.pending_notice.clear()
+        self.changed.set()
+        self.changed.clear()
+
+    def snapshot(self, fresh, detail):
+        r = self.runner
+        if not r:
+            self.latest = (self.message("status", self.status()),)
+            return
+        if fresh:
+            static = self.message("static", dict(config=self.cfg, geometry=r.geometry,
+                                                 signals=r.geometry["stop_segments"]))
+        else:
+            static = self.latest[0]
+        analytics = self.message("analytics", self.analytics()) if fresh or detail else self.latest[1]
+        vehicles = []
+        for v in r.visual["vehicles"]:
+            meta = r.analytics.meta[v["id"]]
+            vehicles.append(dict(v, approach=meta["approach"], movement=meta["movement"],
+                                 halted=v["speed_mps"] < r.threshold))
+        self.frame += 1
+        frame = self.message("frame", dict(self.status(), frame=self.frame, vehicles=vehicles,
+                             signal=r.visual["signal"], remaining_s=r.visual["remaining_s"]))
+        self.latest = (static, analytics, frame)
+
+    def release(self):
+        r, self.runner = self.runner, None
+        if r:
+            try:
+                r.close()
+            except Exception:
+                logging.exception("SUMO close failed")
+
+    def initialize(self, cfg, running):
+        self.release()
+        self.generation += 1
+        self.time = self.frame = 0
+        self.cfg, self.error = cfg, None
+        self.runner = Runner(scenario=cfg, mode="visual", analytics=True, runtime=True).start()
+        self.runner.runtime.max_rate = 6000
+        self.state = "running" if running else "paused"
+        self.publish(fresh=True)
+        self.deadline = monotonic() + .5 / self.speed
+
+    def advance(self):
+        self.runner.step()
+        self.time = self.runner.time
+        if self.time >= self.cfg["duration"]:
+            self.state = "finished"
+        self.publish(detail=self.state != "running" or self.time % 2 == 0)
+
+    def execute(self, name, args):
+        if args.pop("generation", self.generation) != self.generation:
+            raise Problem(409, "Stale generation. Refresh status.")
+        if name == "status":
+            return self.status()
+        if name == "config":
+            return self.cfg
+        if name in ("initialize", "reset", "restart"):
+            cfg = configuration(**args) if name == "initialize" else self.cfg
+            self.initialize(cfg, name == "restart")
+            return self.status()
+        if name == "stop":
+            self.release()
+            self.state, self.error = "stopped", None
+            self.publish()
+            return self.status()
+        r = self.runner
+        if not r:
+            raise Problem(409, "Initialize or reset the simulation first")
+        if name == "analytics":
+            return self.analytics()
+        if name == "summary":
+            return r.metrics.summary()
+        if name == "history":
+            return r.analytics.charts()
+        if name == "events":
+            return r.runtime.log
+        if name == "group":
+            if args.get("type") == "auto" and self.cfg["network"] == "legacy":
+                raise Problem(422, "Auto requires the extended network")
+            return r.analytics.group(**args)
+        if name == "vehicle":
+            value = r.analytics.inspect(args["vehicle_id"])
+            if value is None:
+                raise Problem(404, "Vehicle unavailable")
+            return value
+        if self.state == "finished":
+            raise Problem(409, "Horizon reached. Reset or restart.")
+        if name == "event":
+            if len(r.runtime.log) >= 100:
+                raise Problem(409, "Event limit reached for this generation")
+            try:
+                return r.runtime.record(**args)
+            except ValueError as exc:
+                raise Problem(422, str(exc)) from exc
+        if name == "step":
+            if self.state != "paused":
+                raise Problem(409, "Pause before single stepping")
+            self.advance()
+            return self.status()
+        if name == "speed":
+            if self.speed == args["speed"]:
+                return self.status()
+            self.speed = args["speed"]
+        elif name in ("start", "resume", "pause"):
+            target = "paused" if name == "pause" else "running"
+            if self.state == target:
+                return self.status()
+            self.state = target
+        else:
+            raise Problem(404, "Unknown command")
+        self.deadline = monotonic() + .5 / self.speed
+        self.publish(detail=self.state == "paused")
+        return self.status()
+
+    def run(self):
+        try:
+            while not self.closing.is_set():
+                result = None
+                try:
+                    if self.runner and self.runner.proc.poll() is not None:
+                        raise RuntimeError("SUMO exited unexpectedly")
+                    delay = self.deadline - monotonic() if self.state == "running" else .2
+                    if delay <= 0:
+                        self.advance()
+                        self.deadline = max(self.deadline + .5 / self.speed, monotonic() + .001)
+                        continue
+                    name, args, result = self.commands.get(timeout=min(.2, delay))
+                    if result.set_running_or_notify_cancel():
+                        result.set_result(encode(self.execute(name, args)))
+                except Empty:
+                    continue
+                except Problem as exc:
+                    result.set_exception(exc)
+                except Exception as exc:
+                    logging.exception("Simulation failure")
+                    self.release()
+                    self.state = "error"
+                    self.error = f"SUMO failure ({type(exc).__name__}). Check server log and reset."
+                    self.publish()
+                    if result and not result.done():
+                        result.set_exception(Problem(503, self.error))
+        finally:
+            self.release()
+            while not self.commands.empty():
+                _, _, result = self.commands.get_nowait()
+                if result.set_running_or_notify_cancel():
+                    result.set_exception(Problem(503, "Shutting down"))

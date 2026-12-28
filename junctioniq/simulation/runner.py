@@ -1,5 +1,6 @@
 """One SUMO child and one unlabelled TraCI connection per runner."""
 
+import json
 import math
 from copy import deepcopy
 from dataclasses import asdict
@@ -231,7 +232,10 @@ class Runner:
         return self._event("rate", approach, vehicles_per_hour)
 
     def pause_arrivals(self, approach):
-        return self.set_arrival_rate(approach, 0)
+        return self._event("pause", approach, 0)
+
+    def resume_arrivals(self, approach):
+        return self._event("resume", approach, 0)
 
     def trigger_surge(self, approach, multiplier, duration_s):
         return self._event("surge", approach, multiplier, duration_s=duration_s)
@@ -242,10 +246,25 @@ class Runner:
     def reset(self, seed=None, *, scenario=None, routes=None, **overrides):
         if seed is not None:
             overrides["seed"] = seed
-        cfg = load(self.cfg if scenario is None else scenario, **overrides)
+        replace_routes = scenario is not None or routes is not None
+        if isinstance(scenario, Path):
+            scenario = json.loads(scenario.read_text(encoding="utf-8"))
+        old = self.cfg.get("network", "legacy")
+        explicit = scenario if isinstance(scenario, dict) else {}
+        network = overrides.pop("network", explicit.get("network", old))
+        if scenario is None:
+            scenario = self.cfg.copy()
+            if network != old:
+                for key in ("turns", "turns_by_side", "eligible", "mix", "all_red"):
+                    scenario.pop(key, None)
+        if network == old:
+            for key in ("green", "yellow", "all_red", "eligible"):
+                if key in self.cfg and key not in explicit:
+                    overrides.setdefault(key, self.cfg[key])
+        cfg = load(scenario, network=network, **overrides)
         self.close()
         self.cfg = cfg
-        if scenario is not None or routes is not None:
+        if replace_routes:
             self.routes = routes
         return self.start()
 

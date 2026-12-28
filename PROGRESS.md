@@ -1,3 +1,11 @@
+# Phase 2.1 complete
+
+Phase 1.4 passed manual visual verification. Added [local REST controls and WebSocket streaming](docs/backend.md), a dedicated SUMO worker, versioned snapshots and a standalone client. Scenario resets retain the network and immediate demand edits now coexist with future events. Added regression and loopback tests for ordering, replay, concurrent controls, reconnect, failure recovery and shutdown.
+
+The README environment smoke test and pip check passed. The project interpreter ran 80 tests in 41.63 s. Run `& $py -m benchmarks.backend` for the matched seed-42 comparison. The initial polling implementation skipped 13 balanced and four U-turn-heavy frames. Worker notifications delivered all 361 frames and 90 analytics updates per 180 s experiment at 19.902–19.929× with one local reader. Balanced, heavy and U-turn-heavy summaries matched direct Runner results. The client verified the initial 16-movement paused state with `& $py scripts/live_client.py --once`.
+
+Use a single local server process. Slow clients can skip frames. Runtime events and analytics are session-local. The frontend remains pending.
+
 # Phase 1.4 complete
 
 Implemented the optional 16-movement network, auto-rickshaws, granular evaluation and inspection, bounded history, rendering schema 1.4 and rolling demand replay. [Commands and contract](docs/extended.md) include the 120 s surge demo (37 to 46 scheduled). A three-second clearance left 16 residual vehicle observations at handovers. Six seconds cleared all tested handovers. Legacy stays at 104 s.

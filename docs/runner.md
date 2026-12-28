@@ -4,6 +4,8 @@ For Phase 1.4 see the [dashboard contract, inspection and rolling replay](extend
 
 ## Lifecycle
 
+Switching scenarios with `reset(scenario="heavy")` retains the network variant, eligibility and signal timings unless overridden. Pass `network="legacy"` explicitly to return to twelve movements. The [local backend](backend.md) uses its own dedicated worker and recreates a Runner on initialization.
+
 Run from the repository root with the project interpreter. Localhost TCP must be permitted.
 
 ```python

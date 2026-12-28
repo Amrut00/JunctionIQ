@@ -4,7 +4,27 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 1.4 complete.** The [extended simulation guide](docs/extended.md) covers U-turns, auto-rickshaws, vehicle inspection, optional analytics, bounded charts and replayable traffic events. See [30 extended runs and performance measurements](docs/extended-results.md). The [legacy scenario guide](docs/scenarios.md) covers the unchanged [45-run baseline](docs/fixed-time.csv) and [separate drainage](docs/drainage.csv). The frontend, additional controllers, training and video processing remain planned.
+**Phase 2.1 complete.** The [local FastAPI backend](docs/backend.md) shares one paused headless SUMO session across REST and WebSocket clients. The frontend, additional controllers, training and video processing remain planned.
+
+## Start the backend
+
+Use the prepared Windows environment and one Uvicorn worker. Run these commands at the repository root.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install --only-binary=:all: -r requirements.txt
+& $py -m uvicorn junctioniq.api.main:app --host 127.0.0.1 --port 8000 --workers 1 --ws websockets-sansio
+```
+
+Open [API docs](http://127.0.0.1:8000/docs) or run the watcher in a second terminal. See [controls, event examples, stream protocol and benchmark results](docs/backend.md).
+
+```powershell
+.\.venv\Scripts\python.exe scripts/live_client.py
+```
+
+## Standalone simulation
+
+The [extended simulation guide](docs/extended.md) covers U-turns, auto-rickshaws, vehicle inspection, optional analytics, bounded charts and replayable traffic events. See [30 extended runs and performance measurements](docs/extended-results.md). The [legacy scenario guide](docs/scenarios.md) covers the unchanged [45-run baseline](docs/fixed-time.csv) and [separate drainage](docs/drainage.csv).
 
 Try a complete extended cycle from the repository root in PowerShell.
 
@@ -117,6 +137,6 @@ Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.2
 - Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
 - Fixed-time, rule-based and DQN policies will propose actions. A deterministic safety layer will validate transitions before the simulator applies them.
 - A Gymnasium environment will support headless Stable-Baselines3/PyTorch training and reproducible evaluation.
-- FastAPI will stream actual SUMO state over WebSockets to React. Rendering will never drive the training clock.
+- FastAPI streams actual SUMO state over WebSockets. The future React client will consume those snapshots independently of training.
 
 See [the roadmap](PROJECT_PLAN.md), [verification record](PROGRESS.md) and [engineering guidance](AGENTS.md).
