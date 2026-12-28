@@ -1,0 +1,11 @@
+{
+  "name": "balanced",
+  "seed": 42,
+  "duration": 900,
+  "rate_per_hour": 300,
+  "turns": {"left": 0.2, "straight": 0.6, "right": 0.2},
+  "mix": {"car": 0.55, "motorcycle": 0.30, "bus": 0.05, "truck": 0.10},
+  "green": 20,
+  "yellow": 3,
+  "all_red": 3
+}

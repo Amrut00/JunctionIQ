@@ -1,0 +1,6 @@
+<routes>
+    <vType id="car" vClass="passenger" guiShape="passenger" color="0,148,255" length="4.5" width="1.8" accel="2.6" decel="4.5" minGap="2.5" maxSpeed="13.89" speedFactor="1.0"/>
+    <vType id="motorcycle" vClass="motorcycle" guiShape="motorcycle" color="255,75,70" length="2.1" width="0.8" accel="3.2" decel="4.5" minGap="1.5" maxSpeed="13.89" speedFactor="1.0"/>
+    <vType id="bus" vClass="bus" guiShape="bus" color="255,190,0" length="12" width="2.5" accel="1.3" decel="3.5" minGap="3" maxSpeed="12.5" speedFactor="1.0"/>
+    <vType id="truck" vClass="truck" guiShape="truck" color="145,75,215" length="10" width="2.5" accel="1.1" decel="3.5" minGap="3" maxSpeed="11.11" speedFactor="1.0"/>
+</routes>

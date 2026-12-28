@@ -1,0 +1,4 @@
+numpy==2.5.5
+pytest==9.2.0
+traci==1.29.0
+sumolib==1.29.0

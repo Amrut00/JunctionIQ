@@ -1,0 +1,7 @@
+<viewsettings>
+    <scheme name="JunctionIQ">
+        <edges laneShowBorders="1" showLinkDecals="1" showLinkRules="1" widthExaggeration="1"/>
+        <vehicles vehicleMode="0" vehicleQuality="2" vehicle_exaggeration="1"/>
+    </scheme>
+    <viewport zoom="420" x="300" y="300"/>
+</viewsettings>

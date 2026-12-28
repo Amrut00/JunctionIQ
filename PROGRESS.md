@@ -1,0 +1,76 @@
+# Phase 1.2 complete
+
+Implemented isolated TraCI runners with reset, optional pacing and GUI, controller observations, rendering snapshots and full-episode accounting. The Phase 1.1 road and signal sources are unchanged. See [CLI commands](README.md), [measurement definitions and all benchmark timings](docs/runner.md) and [seed 42 at 82 s](docs/observation.json).
+
+At 900 seconds, no warm-up, 0.5 s steps, all scheduled vehicles inserted. No pending vehicles, unexplained losses, collisions or teleports.
+
+| Seed | Inserted | Delayed | Crossed | Arrived | Active | Stopped vehicle-s | Mean queue | Peak queue |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|42|284|8|268|255|29|9018.5|10.0511|21|
+|123|334|14|312|301|33|10761.5|11.9900|27|
+|2026|277|18|254|248|29|7779.0|8.6744|19|
+
+The benchmark ran nine timed replays and nine separate SUMO output audits. All modes matched within each seed. Seed 42 at 100 seconds yielded 12 crossings versus five arrivals. Tripinfo matched 530 stopped vehicle-seconds and 59.2 s mean completed travel time. A controlled same-lane pair produced one pending insertion, two crossings and two completions. Concurrent seeds 42 and 123 stepped independently and reset reproduced the seed-42 observation and summary.
+
+Final pytest run passed 27 tests in 6.85 s. Environment smoke, pip check, all Phase 1.1 validation runs and a five-second paced GUI demo passed. No remaining SUMO processes. Controller observations assume three lanes per direction and the validated signal grouping. No calibration, frontend or policy work included.
+
+# Phase 1.1 complete · 2026-12-28
+
+Built the left-hand network, link-derived static program, four vehicle types, seeded balanced demand and SUMO-GUI view. Commands and inputs are in [README](README.md). SUMO 1.29.0, 0.5 s steps, no warm-up. No package changes.
+
+## Clearance decision
+
+At 20/3/2 seconds, seed 2026 had west_00250 only 3.06 m into east_out_1 at the 600 s handover. Eight late bus crossings also left part of the bus inside when the next green began. With 3 s all-red the cycle is 104 s. At every handover the preceding step's trajectory sample had no internal vehicle and no exit position shorter than the vehicle length. This conservative check applies to these runs only.
+
+## Measured runs
+
+The validation module timed separate SUMO processes including startup and output, excluding network generation and postprocessing. The longer replay includes trajectory output. All rows recorded zero collisions, teleports, emergency braking, route warnings and discards. Junction collision checks were enabled.
+
+| Seed | Sim s | Wall s | Scheduled | Departed | Arrived | Active | Waiting | Remaining |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 42 | 900 | 0.2664 | 284 | 284 | 255 | 29 | 0 | 29 |
+| 42 | 1200 | 0.3625 | 284 | 284 | 284 | 0 | 0 | 0 |
+| 123 | 900 | 0.2765 | 334 | 334 | 301 | 33 | 0 | 33 |
+| 123 | 1200 | 0.3942 | 334 | 334 | 334 | 0 | 0 | 0 |
+| 2026 | 900 | 0.2596 | 277 | 277 | 248 | 29 | 0 | 29 |
+| 2026 | 1200 | 0.3464 | 277 | 277 | 277 | 0 | 0 | 0 |
+
+Controlled validation sent a truck and bus through each movement in successive cycles, starting at maximum speed 17 and 22 m from the stop line respectively, one second before yellow. All 24 entered during yellow and completed by 350 s (0.1507 wall seconds). All drained traces passed entry, internal traversal, exit lane and clearance checks. No red entries were observed.
+
+SUMO-GUI ran through 85 s and exited 0. A rendered snapshot at 82 s showed the centered junction, lane markings, arrows, signal bars and vehicles. Interactive manual inspection remains available. The environment smoke test exited 0, pytest passed 20 tests in 1.87 s, pip check passed and no SUMO tools remained running. No unresolved Phase 1.1 blockers. Review the assumptions before extending Phase 1.
+
+# Phase 0 complete · 2026-12-28
+
+Started in an empty JunctionIQ directory outside any repository. Initialized main, created .venv, pinned four direct dependencies, extracted portable SUMO, added setup documentation, Git exclusions, environment validation and tests. No remote or commit. No project intersection or later-phase implementation.
+
+## Machine snapshot
+
+- Windows 11 Home Single Language 10.0.26300 x64, i7-12700H with 20 logical processors. Windows reported 16,389,092 KiB visible and 986,744 KiB available. C drive had 378,708,799,488 bytes free.
+- NVIDIA RTX 3060 Laptop GPU, 6144 MiB, driver 580.88. nvidia-smi reported CUDA compatibility 13.0. Installed nvcc reported 12.8.93.
+- Git 2.44.0.windows.1, Node v26.1.0, npm 11.13.0, VS Code 1.151.1 (Cursor precedes it on PATH).
+- C:\Windows\py.exe listed standard and free-threaded 3.13 under C:\Program Files\Python313. Selected standard python.exe 3.13.2 AMD64. The Chocolatey 3.12 shim points to a missing interpreter. Base pip 24.3.1 was left unchanged.
+- No existing project environment, SUMO binaries on PATH, standard Eclipse SUMO installation or SUMO_HOME detected.
+
+## Dependencies
+
+Local pip 26.3.1 installed numpy 2.5.5, pytest 9.2.0, traci 1.29.0 and sumolib 1.29.0. Indirect packages were colorama 0.4.6, iniconfig 2.3.1, packaging 26.4, pluggy 1.7.0 and Pygments 2.21.1.
+
+The full Windows wheel resolution succeeded with 37 packages including indirect dependencies. The local report is ignored by Git. Repeat with the environment interpreter using
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --dry-run --ignore-installed --only-binary=:all: numpy pytest traci==1.29.0 sumolib==1.29.0 gymnasium stable-baselines3 torch fastapi uvicorn opencv-python --report .venv/resolve.json
+```
+
+The resolver selected Gymnasium 1.4.0, Stable-Baselines3 2.9.2, torch 2.16.0, FastAPI 0.169.1, Uvicorn 0.58.0 and opencv-python 5.1.0.95. NumPy and torch had cp313 Windows x64 wheels and OpenCV had an abi3 wheel. Future packages were only resolved. Verify runtime and GPU support before training.
+
+## Validation and issues
+
+The [Eclipse release](https://eclipse.dev/sumo/docs/Downloads.html) ZIP host was unreachable. Extracted the official eclipse-sumo 1.29.0 Windows wheel after matching PyPI SHA-256 (see README). All five executables returned 1.29.0 with --version.
+
+The sandbox denied localhost TCP (10013). Repeating scripts/check_environment.py with loopback permission returned TraCI API 22, SUMO 1.29.0, 4 junctions and 16 edges including internal edges. Five steps returned 1, 2, 3, 4 and 5 seconds from zero. PID 39548 exited 0, temporary directory removed, zero remaining SUMO processes.
+
+Initial pytest discovery included vendor wx tests. Scoped pytest.ini to tests/. Three project tests passed covering imports and pins, missing executables, and process and directory cleanup on connection failure. pip check reported no broken requirements. Git ignored .venv and tools while allowing network, route, configuration and Python source paths.
+
+No Phase 0 blockers remain. Available memory was low during inspection. Recheck before heavy workloads. Next, review the Phase 1 movement layout and seeded demand before building the left-hand scenario.
+
+Physical memory modules totalled 16 GiB. Final verification under the Windows user account passed after correcting ownership of the newly initialized Git metadata and avoiding cross-account pytest cache and temporary fixture directories. Three tests passed in 1.11 s. Repeat smoke PID 26620 exited 0 with the same measurements and zero remaining processes.

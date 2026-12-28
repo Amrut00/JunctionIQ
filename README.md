@@ -1,0 +1,99 @@
+# JunctionIQ
+
+Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer Vision
+
+JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
+
+**Phase 1.2 complete.** The four-way SUMO simulation now supports independent TraCI runners, controller observations, optional vehicle snapshots and episode statistics. Python controllers, the dashboard, training and video processing remain planned.
+
+## Live observations
+
+Use PowerShell at the repository root with localhost TCP allowed. Headless execution is unpaced by default. Duration and reporting interval are simulated seconds. Press Ctrl+C to stop.
+
+```powershell
+.\.venv\Scripts\python.exe -m junctioniq.simulation.live --seed 42 --duration 900 --interval 30
+.\.venv\Scripts\python.exe -m junctioniq.simulation.live --gui --speed 2 --interval 5 --duration 104
+.\.venv\Scripts\python.exe -m junctioniq.simulation.live --duration 82 --interval 82 --json outputs/observation.json
+.\.venv\Scripts\python.exe -m benchmarks.runner
+```
+
+See the [runner API, measurement definitions and benchmark results](docs/runner.md) and [actual observation](docs/observation.json). The TraCI runner isolates each instance's inputs. The standalone commands below use a shared generated directory.
+
+## Run the intersection
+
+Run these commands from the repository root in PowerShell after setup. Each launch regenerates the network and schedule. Use one launcher at a time because they share the generated files.
+
+```powershell
+# Build both files without starting SUMO
+.\.venv\Scripts\python.exe -m junctioniq.simulation.four_way build
+# Run headless to the last arrival
+.\.venv\Scripts\python.exe -m junctioniq.simulation.four_way run
+# Start the interactive GUI with the default seed
+.\.venv\Scripts\python.exe -m junctioniq.simulation.four_way gui
+# Replay another seed (also available for build and gui)
+.\.venv\Scripts\python.exe -m junctioniq.simulation.four_way run --seed 123
+# Check three seeds and a controlled set of late crossings in temporary directories
+.\.venv\Scripts\python.exe -m junctioniq.simulation.validate
+```
+
+In SUMO-GUI the view starts at the junction with north up. Look for one green approach at a time, arrows on the three entry lanes and distinct vehicle colors. The delay is 60 ms per 0.5 s simulation step. Close the window to return to the shell.
+
+### Scenario inputs
+
+Edit [balanced.json](scenarios/four_way/balanced.json) for demand and signal timings. Edit the [plain XML](scenarios/four_way/network) for nodes, edges and lane connections. The builder runs netconvert twice with left-hand traffic and no turnarounds. It reads the first network's link indices, writes the static program and checks the final indices. Never edit the generated files. [four_way.sumocfg](scenarios/four_way/four_way.sumocfg) uses seed 42 by default. The launcher passes the configured or overridden seed to both the generator and SUMO.
+
+Each radial road extends 300 m from the center. The stop lines leave 279.5 m of external lane. Each carriageway has three 3.5 m lanes at 50 km/h. In travel order from physical left to right, indices 0, 1 and 2 serve left, through and right movements and connect to matching exit indices. North, east, south and west each receive 20 s green, 3 s yellow and 3 s all-red for a 104 s cycle. See [clearance evidence](PROGRESS.md).
+
+Each approach uses exponential gaps with mean 12 s (300 vehicles/hour) over [0, 900) s. Python draws turns (20/60/20 percent) and vehicle types independently from the configured probabilities and floors departures to 0.5 s steps. One seeded random stream generates the approaches clockwise from north. Counts fluctuate around 75 per approach. Each vehicle has a fixed ID, type, departure time, entry lane and two-edge route. SUMO can delay insertion until space is available. The controller-independent schedule remains unchanged.
+
+[Vehicle definitions](scenarios/four_way/types.rou.xml) are illustrative assumptions. Blue cars and red motorcycles use the road speed, yellow buses and purple trucks have lower speed and acceleration limits. Motorcycles have a smaller gap and use normal lane-based SUMO behavior. No calibration to observed Indian traffic has been performed. SUMO owns all vehicle dynamics.
+
+Validation runs separate deterministic replays to 900 and 1,200 s with junction collision checks. The latter includes up to 300 s for drainage and writes temporary trajectories for crossing and rear-clearance checks. Scheduled equals arrived plus active plus waiting at both endpoints. Discards, warnings, collisions, teleports, unexpected lane transitions and incomplete drainage fail validation.
+
+## Run on the prepared machine
+
+From the repository root in Windows PowerShell, with local loopback connections allowed, run
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+& $python scripts/check_environment.py
+& $python -m pytest -q
+& $python -m pip check
+```
+
+Expect five simulated seconds, a clean child exit and `Environment OK`. No activation or global PATH edits are needed. The script resolves executables under `tools/1.29.0/sumo/bin` relative to the repository and supplies SUMO_HOME only to child processes.
+
+## Recreate the local setup
+
+Use standard CPython 3.13.2 x64. Adjust the interpreter path if necessary. On this machine bare `py` selects the free-threaded build.
+
+```powershell
+& 'C:\Program Files\Python313\python.exe' -m venv .venv
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install --upgrade pip==26.3.1
+& $python -m pip install --only-binary=:all: -r requirements.txt
+```
+
+For a fresh tools directory, extract the [official Windows wheel](https://pypi.org/project/eclipse-sumo/1.29.0/#files) as a portable distribution. The digest below is for the win_amd64 wheel only.
+
+```powershell
+New-Item -ItemType Directory -Force tools
+$release = Invoke-RestMethod https://pypi.org/pypi/eclipse-sumo/1.29.0/json
+$wheel = $release.urls | Where-Object filename -eq 'eclipse_sumo-1.29.0-py3-none-win_amd64.whl'
+curl.exe -fsSL $wheel.url -o tools/sumo.whl
+if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+$expected = '80BC2658C15D3FAF38928E909642262FE6B6CB7E1651C5C0805437AE4437BB8B'
+if ((Get-FileHash tools/sumo.whl).Hash -ne $expected) { throw 'Checksum mismatch' }
+& $python -m zipfile -e tools/sumo.whl tools/1.29.0
+```
+
+Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.29.0/sumo-win64-1.29.0.zip) and place the folder containing bin, data and tools at `tools/1.29.0/sumo`. Run the checks above. For WinError 10013 use a terminal that permits localhost TCP.
+
+## Planned architecture
+
+- Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
+- Fixed-time, rule-based and DQN policies will propose actions. A deterministic safety layer will validate transitions before the simulator applies them.
+- A Gymnasium environment will support headless Stable-Baselines3/PyTorch training and reproducible evaluation.
+- FastAPI will stream actual SUMO state over WebSockets to React. Rendering will never drive the training clock.
+
+See [the roadmap](PROJECT_PLAN.md), [verification record](PROGRESS.md) and [engineering guidance](AGENTS.md).
