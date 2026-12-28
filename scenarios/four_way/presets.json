@@ -1,0 +1,30 @@
+{
+  "low": {"rate_per_hour": 80},
+  "balanced": {},
+  "heavy": {"rate_per_hour": 960},
+  "directional_imbalance": {
+    "rate_per_hour": 180, "dominant": "north", "rates": {"dominant": 900}
+  },
+  "morning_rush": {
+    "rate_per_hour": 240, "dominant": "north",
+    "segments": [
+      {"side": "dominant", "start": 0, "end": 300, "rate": 360},
+      {"side": "dominant", "start": 300, "end": 600, "rate": 900},
+      {"side": "dominant", "start": 600, "end": 900, "rate": 360}
+    ]
+  },
+  "evening_rush": {
+    "rate_per_hour": 240, "dominant": "south",
+    "segments": [
+      {"side": "dominant", "start": 0, "end": 300, "rate": 360},
+      {"side": "dominant", "start": 300, "end": 600, "rate": 900},
+      {"side": "dominant", "start": 600, "end": 900, "rate": 360}
+    ]
+  },
+  "sudden_surge": {
+    "dominant": "north",
+    "segments": [{"side": "dominant", "start": 300, "end": 600, "rate": 1200}]
+  },
+  "near_saturation": {"rate_per_hour": 560},
+  "mixed_traffic": {"mix": {"car": 0.35, "motorcycle": 0.4, "bus": 0.1, "truck": 0.15}}
+}

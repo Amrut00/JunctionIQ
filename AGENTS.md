@@ -6,6 +6,12 @@ Build an offline academic traffic simulation. Never connect to public signal inf
 
 Read PROJECT_PLAN.md and PROGRESS.md before editing. Inspect Git status and preserve user changes. Implement only the requested phase. Create modules when needed. Update PROGRESS.md after significant milestones with commands, measured results, issues and next steps.
 
+## GitHub workflow
+
+For each phase, inspect the current branch, status, latest commit and remote before editing. Keep repository documentation synchronized. Run relevant automated tests before committing. Review the working tree and staged diff, select only related changes and preserve existing user work. Never commit credentials, environments, datasets, generated traffic outputs or unnecessary binaries.
+
+Commit completed, validated work with a meaningful Conventional Commit message. Push to the project's existing branch on https://github.com/Amrut00/JunctionIQ.git. Never force-push or overwrite unrelated changes. If histories diverge, reconcile them without losing work before publishing. Verify the remote branch hash against HEAD after pushing. Report the full commit hash, branch and final Git status.
+
 ## Boundaries
 
 - Keep TraCI lifecycle and simulation time in simulation. Keep camera processing in vision. Define observation fields, units and missing-data semantics in common. Controllers must work with either source.

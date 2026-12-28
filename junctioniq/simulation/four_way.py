@@ -2,22 +2,19 @@
 
 import argparse
 import json
-import math
 import os
-import random
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .demand import TURNS, TYPES, arrivals, validate
 from scripts.check_environment import HOME, ROOT
 
 SCENE = ROOT / "scenarios" / "four_way"
 GENERATED = SCENE / "generated"
 CONFIG = SCENE / "four_way.sumocfg"
 SIDES = ("north", "east", "south", "west")
-TURNS = ("left", "straight", "right")
-TYPES = ("car", "motorcycle", "bus", "truck")
 ENV = dict(os.environ, SUMO_HOME=str(HOME))
 
 
@@ -27,25 +24,6 @@ def binary(name: str) -> Path:
 
 def settings() -> dict:
     return json.loads((SCENE / "balanced.json").read_text())
-
-
-def validate(cfg: dict) -> None:
-    def positive(x):
-        return type(x) in (int, float) and math.isfinite(x) and x > 0
-
-    if cfg.get("name") != "balanced" or not positive(cfg.get("rate_per_hour")):
-        raise ValueError("Expected balanced demand with a positive hourly rate")
-    if type(cfg.get("seed")) is not int or not 0 <= cfg["seed"] < 2**31:
-        raise ValueError("Invalid SUMO seed")
-    for key in ("duration", "green", "yellow", "all_red"):
-        if type(cfg.get(key)) is not int or cfg[key] <= 0:
-            raise ValueError(f"Expected positive whole seconds for {key}")
-    for key, names in (("turns", TURNS), ("mix", TYPES)):
-        weights = cfg.get(key)
-        if (not isinstance(weights, dict) or set(weights) != set(names)
-                or not all(type(x) in (int, float) and 0 <= x <= 1 for x in weights.values())
-                or not math.isclose(sum(weights.values()), 1)):
-            raise ValueError(f"Invalid probabilities for {key}")
 
 
 def write_xml(root: ET.Element, path: Path) -> None:
@@ -102,19 +80,7 @@ def vehicle(side: str, lane: int, kind: str, depart: float, name: str) -> ET.Ele
 
 
 def demand(cfg: dict) -> ET.Element:
-    validate(cfg)
-    rng = random.Random(cfg["seed"])
-    vehicles = []
-    for side in SIDES:
-        t = 0.0
-        while True:
-            t += rng.expovariate(cfg["rate_per_hour"] / 3600)
-            if t >= cfg["duration"]:
-                break
-            lane = rng.choices(range(3), [cfg["turns"][k] for k in TURNS])[0]
-            kind = rng.choices(TYPES, [cfg["mix"][k] for k in TYPES])[0]
-            vehicles.append(vehicle(side, lane, kind, math.floor(t * 2) / 2,
-                                    f"{side}_{len(vehicles):05d}"))
+    vehicles = [vehicle(*args) for args in arrivals(cfg)]
     root = ET.Element("routes")
     root.extend(sorted(vehicles, key=lambda v: float(v.get("depart"))))
     return root

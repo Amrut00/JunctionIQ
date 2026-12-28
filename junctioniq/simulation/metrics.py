@@ -26,6 +26,7 @@ class Episode:
         self.delay = {}
         self.crossed = set()
         self.internal = set()
+        self.skipped_internal = set()
         self.pending = set()
         self.active = set()
         self.queue_seconds = Counter()
@@ -51,7 +52,9 @@ class Episode:
             lane = row[tc.VAR_LANE_ID]
             if lane.startswith(":"):
                 internal.add(name)
-            elif "_out_" in lane and name in self.internal:
+            elif "_out_" in lane and name not in self.crossed:
+                if name not in self.internal:
+                    self.skipped_internal.add(name)
                 self.crossed.add(name)
             # The insertion sample has no preceding driving interval.
             if row[tc.VAR_SPEED] < self.threshold and self.inserted[name] < now - dt:
@@ -73,10 +76,16 @@ class Episode:
         waits = [self.wait[v] for v in sorted(departed)]
         delays = [self.delay[v] for v in sorted(departed)]
         queue = sum(a.queue for s, a in self.full.items() if side in ("total", s))
+        pending_delay = sum(self.time - self.schedule[v] for v in ids & self.pending)
+        inclusive = sum(waits) + sum(delays) + pending_delay
+        crossings = len(ids & self.crossed)
         result = dict(scheduled=len(ids), due=len(due), departed=len(departed),
                       pending=len(ids & self.pending), active=len(active), arrived=len(arrived),
-                      unfinished=len(ids - arrived), unaccounted=len(due - active - arrived - self.pending),
-                      crossed=len(ids & self.crossed), queue=queue, peak_queue=self.peaks[side],
+                      future=len(ids - due), outstanding_due=len(due - arrived),
+                      remaining_scheduled=len(ids - arrived), unfinished=len(due - arrived),
+                      unaccounted=len(due - active - arrived - self.pending),
+                      crossed=crossings, throughput_vph=3600 * crossings / self.time if self.time else 0,
+                      queue=queue, peak_queue=self.peaks[side],
                       mean_queue=self.queue_seconds[side] / self.time if self.time else 0.0,
                       stopped_vehicle_s=sum(waits), mean_wait_s=fmean(waits) if waits else 0.0,
                       median_wait_s=median(waits) if waits else 0.0,
@@ -85,7 +94,9 @@ class Episode:
                       mean_travel_s=fmean(self.travel[v] for v in arrived) if arrived else 0.0,
                       delayed=sum(x > 0 for x in delays),
                       mean_delay_s=fmean(delays) if delays else 0.0,
-                      pending_delay_s=sum(self.time - self.schedule[v] for v in ids & self.pending))
+                      inserted_delay_s=sum(delays), pending_delay_s=pending_delay,
+                      inclusive_delay_s=inclusive,
+                      mean_inclusive_s=inclusive / len(due) if due else 0.0)
         if side == "total":
             result.update(signal_changes=self.changes, collisions=self.collisions,
                           teleports=self.teleports)

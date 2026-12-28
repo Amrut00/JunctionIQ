@@ -4,7 +4,24 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 1.2 complete.** The four-way SUMO simulation now supports independent TraCI runners, controller observations, optional vehicle snapshots and episode statistics. Python controllers, the dashboard, training and video processing remain planned.
+**Phase 1.3 complete.** Nine synthetic demand presets run on the same fixed-time intersection. The [scenario guide](docs/scenarios.md) covers configuration, measured capacity, the [45-run summary](docs/fixed-time.csv) and [separate drainage](docs/drainage.csv). Python controllers, the dashboard, training and video processing remain planned.
+
+## Compare demand patterns
+
+Use PowerShell from the repository root. Omit `--gui` to run headless. The global multiplier scales all rates, including temporary segments.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m junctioniq.simulation.live --list
+& $py -m junctioniq.simulation.live --scenario balanced --seed 42
+& $py -m junctioniq.simulation.live --scenario heavy --gui --speed 10
+& $py -m junctioniq.simulation.live --scenario directional_imbalance --dominant east
+& $py -m junctioniq.simulation.live --scenario sudden_surge --dominant west --gui --speed 15
+& $py -m junctioniq.simulation.live --scenario near_saturation --seed 777
+& $py -m junctioniq.simulation.live --rate north=700 --rate south=120 --multiplier 1.1 --duration 600
+& $py -m benchmarks.capacity
+& $py -m benchmarks.baseline --workers 3
+```
 
 ## Live observations
 
@@ -44,7 +61,7 @@ Edit [balanced.json](scenarios/four_way/balanced.json) for demand and signal tim
 
 Each radial road extends 300 m from the center. The stop lines leave 279.5 m of external lane. Each carriageway has three 3.5 m lanes at 50 km/h. In travel order from physical left to right, indices 0, 1 and 2 serve left, through and right movements and connect to matching exit indices. North, east, south and west each receive 20 s green, 3 s yellow and 3 s all-red for a 104 s cycle. See [clearance evidence](PROGRESS.md).
 
-Each approach uses exponential gaps with mean 12 s (300 vehicles/hour) over [0, 900) s. Python draws turns (20/60/20 percent) and vehicle types independently from the configured probabilities and floors departures to 0.5 s steps. One seeded random stream generates the approaches clockwise from north. Counts fluctuate around 75 per approach. Each vehicle has a fixed ID, type, departure time, entry lane and two-edge route. SUMO can delay insertion until space is available. The controller-independent schedule remains unchanged.
+In balanced demand each approach uses exponential gaps with mean 12 s (300 vehicles/hour) over [0, 900) s. Python draws turns (20/60/20 percent) and vehicle types independently from the configured probabilities and floors departures to 0.5 s steps. Counts fluctuate around 75 per approach. Each vehicle has a fixed ID, type, departure time, entry lane and two-edge route. SUMO can delay insertion until space is available. The controller-independent schedule remains unchanged.
 
 [Vehicle definitions](scenarios/four_way/types.rou.xml) are illustrative assumptions. Blue cars and red motorcycles use the road speed, yellow buses and purple trucks have lower speed and acceleration limits. Motorcycles have a smaller gap and use normal lane-based SUMO behavior. No calibration to observed Indian traffic has been performed. SUMO owns all vehicle dynamics.
 

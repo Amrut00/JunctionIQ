@@ -1,3 +1,11 @@
+# Phase 1.3 complete
+
+Added [nine demand presets and a fixed-time benchmark](docs/scenarios.md). The original five development-seed balanced XML hashes matched Phase 1.2. The 104 s program, network and vehicle types were unchanged. The final calibration measured 343.16 queued straight exits/hour per approach. Near-saturation and heavy presets use 560 and 960 vehicles/hour per approach.
+
+The [primary benchmark](docs/fixed-time.csv) covered 45 runs of 900 s, 17,507 scheduled vehicles and 14,905 crossings. Conservation passed every 100 s. The separate [300 s drainage check](docs/drainage.csv) showed residual overload in heavy and directional traffic and one surge run. No collisions, teleports, emergency braking or missed internal-lane observations were found. Seed 42 heavy trajectories confirmed 679 crossing IDs (358 cars, 229 motorcycles, 68 trucks, 24 buses). All 856 inserted trip waits matched SUMO, totalling 73,464 stopped vehicle-seconds.
+
+Environment smoke, pip check, 61 pytest cases, the original three-seed and clearance validation and a 60 s heavy GUI run passed. Run commands are in README. The new inclusive delay captures observed stops and both realized and pending insertion delays. Unfinished demand now excludes future departures. Raw schedules and per-run outputs stay local. The synthetic scenarios and development seeds are for development only.
+
 # Phase 1.2 complete
 
 Implemented isolated TraCI runners with reset, optional pacing and GUI, controller observations, rendering snapshots and full-episode accounting. The Phase 1.1 road and signal sources are unchanged. See [CLI commands](README.md), [measurement definitions and all benchmark timings](docs/runner.md) and [seed 42 at 82 s](docs/observation.json).

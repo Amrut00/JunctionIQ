@@ -1,6 +1,7 @@
 """One SUMO child and one unlabelled TraCI connection per runner."""
 
 import math
+from copy import deepcopy
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -14,6 +15,7 @@ import traci
 import traci.constants as tc
 
 from . import four_way as scene
+from .demand import load
 from .metrics import Episode
 from .observations import Observer, signal
 from .visualization import geometry, snapshot
@@ -32,16 +34,17 @@ def _network(green, yellow, all_red, sources):
 class Runner:
     def __init__(self, seed=None, *, gui=False, speed=None, mode="observe",
                  distance=100.0, window=30.0, threshold=0.1, routes=None,
-                 output_dir=None, startup_timeout=15.0):
+                 output_dir=None, startup_timeout=15.0, scenario="balanced",
+                 statistics=None, **overrides):
         if mode not in ("simulation", "observe", "visual"):
             raise ValueError("Unknown runner mode")
         for value in (distance, window, threshold, startup_timeout, speed if speed is not None else 1):
             if not math.isfinite(value) or value <= 0:
                 raise ValueError("Expected finite positive parameters")
-        self.cfg = scene.settings()
         if seed is not None:
-            self.cfg["seed"] = seed
-        scene.validate(self.cfg)
+            overrides["seed"] = seed
+        self.cfg = load(scenario, **overrides)
+        self.statistics = statistics
         self.gui, self.speed, self.mode = gui, speed, mode
         self.distance, self.window, self.threshold = distance, window, threshold
         self.routes = routes
@@ -78,7 +81,8 @@ class Runner:
         self.mapping = scene.links(self.net)
         lengths = {l.get("id"): float(l.get("length")) for l in self.net.findall("edge/lane")
                    if "_in_" in l.get("id")}
-        routes = scene.demand(self.cfg) if self.routes is None else self.routes
+        routes = scene.demand(self.cfg) if self.routes is None else deepcopy(self.routes)
+        self.last_departure = max((float(v.get("depart")) for v in routes), default=-1)
         schedule = root / "schedule.rou.xml"
         scene.write_xml(routes, schedule)
         self.port = sumolib.miscutils.getFreeSocketPort()
@@ -88,6 +92,8 @@ class Runner:
                "-n", net, "-r", f"{scene.SCENE / 'types.rou.xml'},{schedule}",
                "--seed", str(self.cfg["seed"]), "--remote-port", str(self.port),
                "--no-step-log", "--start", "--delay", "0", "--quit-on-end"]
+        if self.statistics:
+            cmd += ["--statistic-output", Path(self.statistics).resolve()]
         if self.output_dir:
             out = Path(self.output_dir).resolve()
             out.mkdir(parents=True, exist_ok=True)
@@ -157,7 +163,8 @@ class Runner:
                 self.conn.simulationStep()
                 events = self.conn.simulation.getSubscriptionResults()
                 self.time = events[tc.VAR_TIME]
-                self.done = events[tc.VAR_MIN_EXPECTED_VEHICLES] == 0
+                self.done = (self.time > self.last_departure
+                             and events[tc.VAR_MIN_EXPECTED_VEHICLES] == 0)
                 if self.metrics is not None:
                     start = time.perf_counter()
                     rows = self.conn.junction.getContextSubscriptionResults("center") or {}
@@ -174,12 +181,14 @@ class Runner:
             self.close()
             raise
 
-    def reset(self, seed=None):
-        self.close()
+    def reset(self, seed=None, *, scenario=None, routes=None, **overrides):
         if seed is not None:
-            cfg = dict(self.cfg, seed=seed)
-            scene.validate(cfg)
-            self.cfg = cfg
+            overrides["seed"] = seed
+        cfg = load(self.cfg if scenario is None else scenario, **overrides)
+        self.close()
+        self.cfg = cfg
+        if scenario is not None or routes is not None:
+            self.routes = routes
         return self.start()
 
     def close(self):
