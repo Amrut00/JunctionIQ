@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
 	Crosshair,
@@ -13,6 +13,9 @@ import { Header, Controls } from "./Controls.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { useSession, type Session } from "./useSession.ts";
 import "./style.css";
+const Workspace = lazy(() =>
+	import("./insights/Workspace.tsx").then((m) => ({ default: m.Workspace })),
+);
 
 function clock(s: number, precise = true) {
 	const time = [Math.floor(s / 60), Math.floor(s % 60)]
@@ -74,6 +77,9 @@ function MapView({ session: s, hide }: { session: Session; hide: boolean }) {
 					<span />N
 				</div>
 			)}
+			<Suspense fallback={null}>
+				<Workspace key={s.status?.generation ?? 0} s={s} />
+			</Suspense>
 			<div className="camera">
 				{(
 					[

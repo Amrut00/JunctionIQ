@@ -1,0 +1,285 @@
+.tools {
+	position: absolute;
+	bottom: 1rem;
+	left: 1rem;
+	display: flex;
+	gap: 6px;
+}
+.tools button,
+.workspace button,
+.workspace input,
+.workspace select {
+	background: #1a2431;
+	border: 1px solid #455366;
+	border-radius: 7px;
+	color: #e6edf6;
+	padding: 0.46rem 0.7rem;
+	font-size: 0.81rem;
+	font-weight: 550;
+}
+.tools button {
+	background: #0c131ef2;
+	box-shadow: 0 3px 8px #0005;
+}
+.tools svg,
+.workspace svg {
+	width: 1.05rem;
+	height: 1.05rem;
+}
+.tools button:hover,
+.workspace :where(button:hover) {
+	border-color: #33eda2;
+	color: #33eda2;
+}
+.workspace {
+	position: fixed;
+	right: 0.7vw;
+	top: 16vh;
+	bottom: 1.2vh;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	width: min(46vw, 810px);
+	padding: 1rem;
+	background: #131b25;
+	border: 1px solid #435264;
+	border-radius: 0.65rem;
+	box-shadow: -10px 8px 32px #0006;
+	overflow: hidden;
+	font-size: 0.86rem;
+}
+.map:fullscreen .workspace {
+	top: 1rem;
+	bottom: 1rem;
+}
+.workspace.inspection {
+	width: max(28vw, 330px);
+	bottom: auto;
+}
+.panelTop,
+.record > div {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+.workspace h2 {
+	font-size: 1.23rem;
+}
+.workspace h3 {
+	font-size: 0.97rem;
+	font-weight: 650;
+	margin: 0.95rem 0 0.55rem;
+}
+.workspace .chips {
+	display: flex;
+	gap: 0.35rem;
+	flex-wrap: wrap;
+}
+.workspace .tabs {
+	border-bottom: 1px solid #354554;
+	padding: 0.65rem 0;
+	margin-bottom: 0.45rem;
+}
+.workspace .tabs button {
+	padding: 0.34rem 0.55rem;
+	font-size: 0.76rem;
+}
+.workspace button[aria-pressed="true"],
+.workspace :where(button[type="submit"]) {
+	color: var(--green);
+	border-color: #328461;
+	background: #15352e;
+}
+.panelContent {
+	overflow: auto;
+	padding-right: 0.32rem;
+	scrollbar-width: thin;
+}
+.workspace small,
+.workspace p {
+	color: #a9b8ca;
+	font-size: 0.77rem;
+}
+.workspace p {
+	margin: 0.55rem 0;
+}
+.workspace .fields,
+.workspace form {
+	display: flex;
+	gap: 0.6rem;
+	align-items: end;
+	margin: 0.55rem 0;
+	flex-wrap: wrap;
+}
+.workspace label {
+	flex: 1;
+	min-width: 6rem;
+	color: #b2c1d3;
+	font-size: 0.74rem;
+	align-items: stretch;
+	flex-direction: column;
+	gap: 0.28rem;
+}
+.workspace input,
+.workspace select {
+	width: 100%;
+	min-width: 0;
+}
+.workspace dl {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1px;
+	background: #303d4e;
+	border-radius: 8px;
+	overflow: hidden;
+	margin: 0.7rem 0;
+}
+.workspace.inspection dl {
+	grid-template-columns: 1fr 1fr;
+}
+.workspace dl > div,
+.record {
+	background: #1a2431;
+	padding: 0.67rem;
+}
+.workspace.inspection dl > div:last-child {
+	grid-column: 1 / -1;
+}
+.workspace dt {
+	color: #b3c2d4;
+	font-size: 0.75rem;
+}
+.workspace dd {
+	font-weight: 620;
+	font-size: 1.04rem;
+	margin-top: 0.2rem;
+}
+.record {
+	border-radius: 7px;
+	margin-top: 0.48rem;
+	border-left: 3px solid var(--green);
+}
+.record b {
+	color: var(--green);
+}
+.workspace .scroll {
+	overflow: auto;
+	max-height: 48vh;
+	scrollbar-width: thin;
+	margin: 0.6rem 0;
+}
+.workspace table {
+	white-space: nowrap;
+	width: 100%;
+	text-align: right;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 0.8rem;
+}
+.workspace th,
+.workspace td {
+	background: #151e2a;
+	border-bottom: 1px solid #303d4e;
+	padding: 0.54rem;
+}
+.workspace th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	color: #acbed3;
+	background: #202c3b;
+}
+.workspace th:first-child,
+.workspace td:first-child {
+	position: sticky;
+	left: 0;
+	text-align: left;
+}
+.workspace th:first-child {
+	z-index: 2;
+}
+.workspace .scroll table button {
+	border: none;
+	color: var(--green);
+	padding: 0;
+	background: none;
+}
+.workspace .scroll th button {
+	margin-left: auto;
+	color: inherit;
+}
+.workspace details,
+.workspace details[open] {
+	position: static;
+	margin: 0.4rem 0;
+	padding: 0.6rem;
+	background: #1a2431;
+	color: #ecf2fa;
+	font-size: 0.85rem;
+}
+.danger {
+	color: #ff9898;
+}
+.workspace .strip {
+	display: flex;
+	height: 1.55rem;
+	border-radius: 0.3rem;
+	overflow: hidden;
+}
+.strip span {
+	flex-basis: 0;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 0.74rem;
+	text-align: center;
+	color: #102235;
+	font-weight: 700;
+	line-height: 1.55rem;
+}
+.workspace .plot {
+	min-height: 10rem;
+	background: #111821;
+	border-radius: 6px;
+	overflow: hidden;
+}
+.workspace .uplot .u-legend {
+	font-size: 0.7rem;
+}
+.workspace .uplot table {
+	width: auto;
+	white-space: normal;
+}
+.workspace .uplot td,
+.workspace .uplot th {
+	position: static;
+	padding: 3px;
+	background: transparent;
+}
+.workspace .uplot canvas {
+	cursor: crosshair;
+}
+@media (max-width: 1050px) {
+	.workspace {
+		width: min(600px, 94vw);
+		top: 18vh;
+	}
+	.tools {
+		bottom: 0.5rem;
+		left: 0.5rem;
+	}
+	.tools button {
+		padding: 0.4rem;
+	}
+}
+@media (max-width: 600px) {
+	.workspace dl {
+		grid-template-columns: 1fr 1fr;
+	}
+	.workspace {
+		width: 97vw;
+		top: 10vh;
+	}
+	.tools svg {
+		display: none;
+	}
+}

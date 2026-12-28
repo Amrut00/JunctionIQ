@@ -52,6 +52,7 @@ class Session:
         self.speed = 1
         self.time = 0
         self.cfg = configuration()
+        self.archive = None
         self.deadline = 0
 
     async def call(self, name: str, **args) -> str:
@@ -128,6 +129,7 @@ class Session:
         self.release()
         self.generation += 1
         self.time = self.frame = 0
+        self.archive = None
         self.cfg, self.error = cfg, None
         self.runner = Runner(scenario=cfg, mode="visual", analytics=True, runtime=True).start()
         self.runner.runtime.max_rate = 6000
@@ -153,7 +155,17 @@ class Session:
             cfg = configuration(**args) if name == "initialize" else self.cfg
             self.initialize(cfg, name == "restart")
             return self.status()
+        if name in ("report", "series"):
+            a = self.runner.analytics if self.runner else self.archive
+            if a is None:
+                raise Problem(409, "No episode available")
+            if name == "report":
+                return dict(a.records.report(a), generation=self.generation)
+            return dict(generation=self.generation, samples=[
+                point for point in a.records.series if point["time_s"] > args["after"]])
         if name == "stop":
+            if self.runner:
+                self.archive = self.runner.analytics
             self.release()
             self.state, self.error = "stopped", None
             self.publish()

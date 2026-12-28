@@ -124,3 +124,13 @@ The benchmark starts a disposable Uvicorn server on an ephemeral loopback port. 
 |U-turn heavy|9.040|19.912×|39.93|9.96|26907|7351|13547|0|36|
 
 Each run delivered 361 frames and 90 analytics updates. These observations apply to one local reader and the measured workload. Larger demand, many clients and expensive queries can reduce achieved speed. The service prioritizes ordered simulation steps over real-time deadlines.
+
+## Detailed analytics in Phase 2.2.2
+
+Read G from GET /simulation/status. Use the current generation to avoid mixing episodes. A stale generation returns HTTP 409. The existing WebSocket messages and 300-sample GET /analytics/history remain available.
+
+- GET /analytics/report?generation=G returns version, generation, controller, config, elapsed time_s, step_s, episode summary, intersection, groups by approach/lane/movement/type, fairness allocation and disparity, thresholds, incident counts and intervals, utilization and runtime events. The summary includes collisions and teleports. Use intersection.stops for total stop events. See [definitions and benchmark](metrics.md).
+- GET /analytics/series?generation=G&after=0 returns generation and samples strictly later than the cursor. Use the last time_s on subsequent reads. Start from zero on reload. Each step includes stage, directional and total queues, mean_s and max_s active waits, crossed, arrivals_vph, discharge_vph and cumulative directional green seconds. The one-hour buffer covers all supported horizons.
+- GET /vehicles/{id} and GET /analytics/group accept an optional generation guard. Combine filters as in the quick start. Group details now include peak_queue, peak_at_s, mean_queue, max_continuous and max_cumulative records, mean_stopped_s, arrival_vph, growth_vpm and occupancy. Missing records return null.
+
+Report and series remain accessible after completion or explicit stop until initialize, restart, reset or server shutdown. This is in-memory retention. Export before replacing the session. Detailed reads run on demand in the session worker. Poll only the visible view and avoid concurrent report requests.

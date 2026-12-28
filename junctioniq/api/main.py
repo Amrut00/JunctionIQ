@@ -143,13 +143,14 @@ async def control(generation: Generation, action: Literal[
 
 
 @app.get("/analytics/group")
-async def group(approach: Side | None = None,
+async def group(generation: int | None = None, approach: Side | None = None,
                 lane: Annotated[str | None, Query(pattern=r"^(north|east|south|west)_in_[012]$")] = None,
                 movement: Literal["left", "straight", "right", "uturn"] | None = None,
                 type: Literal["car", "motorcycle", "auto", "bus", "truck"] | None = None):
     if lane and approach and not lane.startswith(approach):
         raise Problem(422, "Lane and approach disagree")
     filters = dict(approach=approach, lane=lane, movement=movement, type=type)
+    filters["generation"] = generation
     return await dispatch("group", **{k: v for k, v in filters.items() if v is not None})
 
 
@@ -158,13 +159,25 @@ async def analytics():
     return await dispatch("analytics")
 
 
+@app.get("/analytics/report")
+async def report(generation: Generation):
+    return await dispatch("report", generation=generation)
+
+
+@app.get("/analytics/series")
+async def series(generation: Generation, after: Annotated[float, Query(ge=0, le=3600)] = 0):
+    return await dispatch("series", generation=generation, after=after)
+
+
 @app.get("/analytics/{resource}")
 async def metrics(resource: Literal["summary", "history"]):
     return await dispatch(resource)
 
 
 @app.get("/vehicles/{vehicle_id}")
-async def inspect(vehicle_id: str):
+async def inspect(vehicle_id: str, generation: int | None = None):
+    if generation is not None:
+        return await dispatch("vehicle", vehicle_id=vehicle_id, generation=generation)
     return await dispatch("vehicle", vehicle_id=vehicle_id)
 
 

@@ -1,4 +1,4 @@
-import { Application, Container } from "pixi.js";
+import { Application, Container, Graphics } from "pixi.js";
 import type { Static, Frame } from "../types.ts";
 import { routes, Timeline } from "../motion.ts";
 import { Camera } from "./camera.ts";
@@ -6,13 +6,23 @@ import { Signals } from "./signals.ts";
 import { Fleet } from "./vehicles.ts";
 import { scenery } from "./roads.ts";
 
+import type { Picked } from "../insights/data.ts";
+import { world as toWorld, inside, pickLane } from "./selection.ts";
+
 export class Scene {
+	selection?: Picked;
+	onSelect?: (v: Picked) => void;
+	highlight(v?: Picked) {
+		this.selection = v;
+		this.camera.dirty = true;
+	}
 	camera = new Camera();
 	timeline = new Timeline();
 	source?: Static;
 	frame?: Frame;
 	report?: (f: Frame) => void;
 	reset(source?: Static) {
+		this.selection = undefined;
 		this.source = source;
 		this.timeline.frames = [];
 		this.frame = undefined;
@@ -36,7 +46,9 @@ export class Scene {
 			fleet = new Fleet(),
 			roads = scenery();
 		app.stage.addChild(world);
-		world.addChild(layer);
+		const underlay = new Graphics(),
+			overlay = new Graphics();
+		world.addChild(underlay, layer, overlay);
 		host.append(bg, app.canvas);
 		const camera = this.camera,
 			unbind = camera.bind(app.canvas);
@@ -44,6 +56,32 @@ export class Scene {
 			scene: Static | undefined,
 			raf = 0,
 			reported = 0;
+		let down = [0, 0];
+		const pointer = new AbortController();
+		app.canvas.addEventListener(
+			"pointerdown",
+			(e: PointerEvent) => {
+				down = [e.clientX, e.clientY];
+			},
+			{ signal: pointer.signal },
+		);
+		app.canvas.addEventListener(
+			"pointerup",
+			(e: PointerEvent) => {
+				if (!scene || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4)
+					return;
+				const rect = app.canvas.getBoundingClientRect();
+				const p = toWorld(camera, e.clientX - rect.left, e.clientY - rect.top);
+				for (const [vehicle, s] of fleet.active)
+					if (inside(p, s, 2 / camera.scale)) {
+						this.onSelect?.({ vehicle });
+						return;
+					}
+				const chosen = pickLane(p, scene.geometry, e.shiftKey);
+				if (chosen) this.onSelect?.(chosen);
+			},
+			{ signal: pointer.signal },
+		);
 		const resize = () => {
 			const w = host.clientWidth,
 				h = host.clientHeight;
@@ -62,6 +100,8 @@ export class Scene {
 				scene = this.source;
 				fleet.clear();
 				signals.clear();
+				underlay.clear();
+				overlay.clear();
 				if (!scene) {
 					ctx.resetTransform();
 					ctx.clearRect(0, 0, bg.width, bg.height);
@@ -92,9 +132,52 @@ export class Scene {
 					camera.x * resolution,
 					camera.y * resolution,
 				);
+				underlay.clear();
+				const pick = this.selection;
+				if (pick?.lane || pick?.approach) {
+					for (const [id, lane] of Object.entries(scene.geometry.lanes)) {
+						if (
+							pick.lane
+								? id !== pick.lane
+								: !id.startsWith(`${pick.approach}_in_`)
+						)
+							continue;
+						underlay
+							.poly(
+								[
+									...lane.boundaries[0],
+									...lane.boundaries[1].slice().reverse(),
+								].flatMap(([x, y]) => [x, -y]),
+							)
+							.fill({ color: 0x31ffbb, alpha: 0.27 });
+					}
+				}
 				camera.dirty = false;
 			}
 			fleet.draw(layer, a, b, t, paths);
+			overlay.clear();
+			const pick = this.selection;
+			if (pick)
+				for (const v of a.vehicles) {
+					if (
+						pick.vehicle
+							? v.id !== pick.vehicle
+							: (pick.approach && v.approach !== pick.approach) ||
+								(pick.lane && v.lane !== pick.lane) ||
+								(pick.type && v.type !== pick.type) ||
+								(pick.movement && v.movement !== pick.movement)
+					)
+						continue;
+					const s = fleet.active.get(v.id);
+					if (s)
+						overlay
+							.circle(
+								s.x - (Math.sin(s.rotation) * s.height) / 2,
+								s.y + (Math.cos(s.rotation) * s.height) / 2,
+								Math.max(s.height * 0.57, 7 / camera.scale),
+							)
+							.stroke({ color: 0x45ffbd, width: 2 / camera.scale });
+				}
 			signals.draw(a);
 			app.render();
 			const changed =
@@ -110,6 +193,7 @@ export class Scene {
 		return () => {
 			cancelAnimationFrame(raf);
 			observer.disconnect();
+			pointer.abort();
 			unbind();
 			fleet.destroy();
 			signals.destroy();

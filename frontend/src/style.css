@@ -212,7 +212,7 @@ dialog {
 	border: none;
 	border-radius: 0;
 }
-canvas {
+.map > .inset-0 > canvas {
 	position: absolute;
 	inset: 0;
 	width: 100%;
@@ -220,7 +220,7 @@ canvas {
 	cursor: grab;
 	touch-action: none;
 }
-canvas:active {
+.map > .inset-0 > canvas:active {
 	cursor: grabbing;
 }
 .loading {

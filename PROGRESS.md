@@ -1,3 +1,13 @@
+# Phase 2.2.2 complete
+
+Phase 2.2.1 passed manual visual review. Added step-level queue and wait records, fairness excursions, report and incremental series endpoints, map inspection, analytics tables, uPlot charts, demand editing and JSON/CSV exports. Reused the episode counters, occupancy, active observations, trip records, stop monitor and runtime event engine. Fixed time and the controller schema remain unchanged.
+
+The [four seed-42 measurements](docs/metrics.md) from `.\.venv\Scripts\python.exe -m benchmarks.preliminary` matched direct SUMO 1.29.0 runs. Crossings were 259 balanced, 649 heavy, 265 directional imbalance and 309 U-turn heavy. No collisions, teleports or missing demand. See the [walkthrough and check commands](docs/dashboard.md). Environment and pip checks passed, as did 84 pytest cases, 12 frontend tests, typecheck, lint and production build.
+
+Headless Chrome used isolated Vite and Uvicorn ports with real heavy traffic. Checked sorting, combined filters, map selection, vehicle details, all tabs, five demand changes and both downloads. At 1366 x 768 and 1920 x 1080 the document fit the viewport. With History open at 20x on the larger viewport, 59.5 simulated seconds elapsed in 3.0003 wall seconds with WebGL draws on 177 distinct animation timestamps (59.0/s versus 59.6/s previously). Refresh restored 371 samples at 185.5 s. No browser errors. This short check measures drawing activity, not display refresh or sustained multi-client capacity.
+
+Reports and incident logs live in server memory. Long episodes increase detailed query costs. Export before replacing an episode or shutting down. Next review the dashboard manually before Phase 3 safety and adaptive controller work.
+
 # Phase 2.2.1 complete
 
 Added the [interactive live dashboard](docs/dashboard.md) using the existing 2.1 protocol. The guide covers Windows setup, commands, scene geometry, interpolation and metric populations. Node 26.1.0 and npm 11.14.1 were used. Frontend type checking, lint, eight tests and production build passed. The environment check, pip check and 80 Python tests passed.

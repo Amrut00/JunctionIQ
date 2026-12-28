@@ -3,10 +3,9 @@ import { command, subscribe } from "./protocol.ts";
 import type { Status, Frame, Action, Options, Analytics } from "./types.ts";
 import { Scene } from "./render/scene.ts";
 
-const api = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(
-	/\/$/,
-	"",
-);
+export const api = (
+	import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
 const ws = import.meta.env.VITE_WS_URL || `${api.replace(/^http/, "ws")}/ws`;
 
 export function useSession() {

@@ -8,6 +8,7 @@ from statistics import fmean, median
 import numpy as np
 import traci.constants as tc
 
+from .records import Records
 from .four_way import SIDES, movement
 
 
@@ -17,6 +18,8 @@ class Settings:
     retain_s: float = 300
     resume_mps: float = 1
     stop_s: float = 1
+    wait_limits_s: tuple = (60, 90, 120)
+    red_limit_s: float = 90
     excessive_s: tuple = (90, 120, 180)
     levels: tuple = (.05, .25, .55, .85)
     gap_m: float = 10
@@ -24,11 +27,12 @@ class Settings:
     storage_m: float = 7
 
     def check(self, dt, threshold):
-        for x in (self.sample_s, self.retain_s, self.resume_mps, self.stop_s, self.gap_m,
+        for x in (self.red_limit_s, *self.wait_limits_s, self.sample_s, self.retain_s, self.resume_mps, self.stop_s, self.gap_m,
                   self.persist_s, self.storage_m, *self.excessive_s, *self.levels):
             if not math.isfinite(x) or x <= 0:
                 raise ValueError("Expected finite positive analytics settings")
-        if (self.sample_s % dt or self.retain_s < self.sample_s or self.resume_mps <= threshold
+        if (not self.wait_limits_s or sorted(set(self.wait_limits_s)) != list(self.wait_limits_s)
+                or self.sample_s % dt or self.retain_s < self.sample_s or self.resume_mps <= threshold
                 or len(self.levels) != 4 or self.levels[-1] > 1 or len(self.excessive_s) != 3
                 or any(sorted(set(xs)) != list(xs) for xs in (self.levels, self.excessive_s))):
             raise ValueError("Invalid sampling, stop or classification thresholds")
@@ -86,6 +90,7 @@ class Analytics:
         self.m = runner.metrics
         self.cfg = settings
         settings.check(runner.dt, runner.threshold)
+        self.records = Records(runner.dt, settings)
         self.monitor = Monitor(settings, runner.dt, runner.threshold)
         self.meta = {v.get("id"): describe(v) for v in routes}
         self.rows = {}
@@ -115,6 +120,7 @@ class Analytics:
                 self.completed[name] = (m.wait[name], self.monitor.stops[name])
             self.monitor.update(name, row[tc.VAR_SPEED], row[tc.VAR_WAITING_TIME])
         self.lanes = self.heat()
+        self.records.update(self)
         stage = self.r.observation.signal.stage
         if stage != self.stage:
             self.changes.append((m.time, stage))
@@ -166,7 +172,7 @@ class Analytics:
         return [name for name in self.m.inserted
                 if all(self.meta[name][k] == v for k, v in filters.items())]
 
-    def group(self, **filters):
+    def group(self, *, detail=True, **filters):
         ids = self.select(**filters)
         rows = [self.rows[n] for n in ids if n in self.rows]
         incoming = [v for v in rows if "_in_" in v[tc.VAR_LANE_ID]]
@@ -180,7 +186,8 @@ class Analytics:
         finished = [self.completed[n] for n in ids if n in self.completed]
         cw = [item[0] for item in finished]
         stops = [self.monitor.stops[n] for n in ids]
-        return dict(inserted=len(ids), active=len(rows), incoming=len(incoming),
+        extra = self.records.group(self, filters, ids, len(queued)) if detail else {}
+        return dict(**extra, mean_stopped_s=avg(trips), inserted=len(ids), active=len(rows), incoming=len(incoming),
                     moving=len(rows)-halted, halted=halted, queue=len(queued),
                     extent_m=max(extents, default=0), speed_mps=avg([v[tc.VAR_SPEED] for v in rows]),
                     current_wait_s=avg(waits), max_current_s=max(waits, default=None),
@@ -194,10 +201,10 @@ class Analytics:
                     congestion=self.lanes[filters["lane"]]["congestion"]
                     if set(filters) == {"lane"} else None)
 
-    def groups(self, dimension):
+    def groups(self, dimension, detail=True):
         choices = {"approach": SIDES, "movement": ("left","straight","right","uturn"),
                    "type": self.r.cfg["mix"], "lane": self.lanes}
-        return {key: self.group(**{dimension: key}) for key in choices[dimension]}
+        return {key: self.group(detail=detail, **{dimension: key}) for key in choices[dimension]}
 
     def fairness(self):
         result, means = {}, []
@@ -263,6 +270,6 @@ class Analytics:
         return dict(version="1.4", time_s=self.m.time, signal=asdict(self.r.observation.signal),
                     remaining_s=self.r.visual["remaining_s"] if self.r.visual else None,
                     vehicles=self.r.visual["vehicles"] if self.r.visual is not None else None,
-                    lanes=self.lanes, approaches=self.groups("approach"), movements=self.groups("movement"),
-                    types=self.groups("type"), intersection=self.group(),
+                    lanes=self.lanes, approaches=self.groups("approach", False), movements=self.groups("movement", False),
+                    types=self.groups("type", False), intersection=self.group(detail=False),
                     selected=self.inspect(selected) if selected else None)
