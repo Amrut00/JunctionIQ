@@ -4,7 +4,13 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 1.3 complete.** Nine synthetic demand presets run on the same fixed-time intersection. The [scenario guide](docs/scenarios.md) covers configuration, measured capacity, the [45-run summary](docs/fixed-time.csv) and [separate drainage](docs/drainage.csv). Python controllers, the dashboard, training and video processing remain planned.
+**Phase 1.4 complete.** The [extended simulation guide](docs/extended.md) covers U-turns, auto-rickshaws, vehicle inspection, optional analytics, bounded charts and replayable traffic events. See [30 extended runs and performance measurements](docs/extended-results.md). The [legacy scenario guide](docs/scenarios.md) covers the unchanged [45-run baseline](docs/fixed-time.csv) and [separate drainage](docs/drainage.csv). The frontend, additional controllers, training and video processing remain planned.
+
+Try a complete extended cycle from the repository root in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m junctioniq.simulation.live --uturn-heavy --gui --speed 10 --duration 116 --group movement
+```
 
 ## Compare demand patterns
 
@@ -55,7 +61,7 @@ Run these commands from the repository root in PowerShell after setup. Each laun
 
 In SUMO-GUI the view starts at the junction with north up. Look for one green approach at a time, arrows on the three entry lanes and distinct vehicle colors. The delay is 60 ms per 0.5 s simulation step. Close the window to return to the shell.
 
-### Scenario inputs
+### Legacy scenario inputs
 
 Edit [balanced.json](scenarios/four_way/balanced.json) for demand and signal timings. Edit the [plain XML](scenarios/four_way/network) for nodes, edges and lane connections. The builder runs netconvert twice with left-hand traffic and no turnarounds. It reads the first network's link indices, writes the static program and checks the final indices. Never edit the generated files. [four_way.sumocfg](scenarios/four_way/four_way.sumocfg) uses seed 42 by default. The launcher passes the configured or overridden seed to both the generator and SUMO.
 

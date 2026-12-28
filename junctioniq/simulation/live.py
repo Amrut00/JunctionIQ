@@ -1,6 +1,7 @@
 """Terminal demonstration of the observation contract."""
 
 import argparse
+import json
 import math
 from pathlib import Path
 
@@ -30,6 +31,11 @@ def main():
     parser.add_argument("--multiplier", type=float)
     parser.add_argument("--rate", action="append", default=[], metavar="SIDE=VPH")
     parser.add_argument("--gui", action="store_true")
+    parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--uturn-heavy", action="store_true")
+    parser.add_argument("--group", choices=("lane", "type", "movement", "approach"))
+    parser.add_argument("--surge", choices=DIRECTIONS, help="Apply a 2.5x surge at 30 s for 60 s")
+    parser.add_argument("--events", type=Path, help="Export runtime event log")
     parser.add_argument("--duration", type=float)
     parser.add_argument("--interval", type=float, default=30)
     parser.add_argument("--speed", type=float, help="simulated seconds per wall second")
@@ -41,18 +47,40 @@ def main():
     try:
         options = {k: v for k, v in vars(args).items()
                    if k in ("seed", "duration", "dominant", "multiplier") and v is not None}
+        if args.extended or args.uturn_heavy:
+            options["network"] = "extended"
+        if args.uturn_heavy:
+            options.update(name="uturn_heavy", turns=dict(left=.1, straight=.15, right=.25, uturn=.5),
+                           rate_per_hour=420)
         cfg = load(args.config or args.scenario, **options)
+        if args.surge and cfg["duration"] < 90:
+            parser.error("Runtime surge requires at least 90 seconds")
         for item in args.rate:
             side, rate = item.split("=")
             cfg.setdefault("rates", {})[side] = float(rate)
-        with Runner(scenario=cfg, gui=args.gui, speed=args.speed) as r:
+        with Runner(scenario=cfg, gui=args.gui, speed=args.speed, analytics=bool(args.group),
+                    runtime=bool(args.surge or args.events)) as r:
             print(f"{cfg['name']}  seed {cfg['seed']}  scheduled {len(r.metrics.schedule)}")
             for value in (cfg["duration"], args.interval):
                 if not math.isfinite(value) or value <= 0 or value % r.dt:
                     parser.error(f"duration and interval must be positive multiples of {r.dt}")
             while r.time < cfg["duration"]:
-                r.step(round(min(args.interval, cfg["duration"] - r.time) / r.dt))
+                target = min(r.time + args.interval, cfg["duration"])
+                if args.surge and r.time < 30 <= target:
+                    r.step(round((30 - r.time) / r.dt))
+                    print(r.trigger_surge(args.surge, 2.5, 60))
+                    print("Updated schedule:", len(r.metrics.schedule))
+                if target > r.time:
+                    r.step(round((target - r.time) / r.dt))
                 show(r)
+                if args.group:
+                    print("Group           Active  Incoming Queue Stops Crossed")
+                    for key, group in r.analytics.groups(args.group).items():
+                        print(f"{key:16}{group['active']:6} {group['incoming']:9}"
+                              f" {group['queue']:5} {group['stops']:5} {group['crossed']:7}")
+            if args.events:
+                args.events.parent.mkdir(parents=True, exist_ok=True)
+                args.events.write_text(json.dumps(r.runtime.log, indent=2), encoding="utf-8")
             if args.json:
                 args.json.parent.mkdir(parents=True, exist_ok=True)
                 args.json.write_text(r.observation.to_json() + "\n", encoding="utf-8")

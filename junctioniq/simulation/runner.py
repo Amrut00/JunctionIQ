@@ -2,6 +2,7 @@
 
 import math
 from copy import deepcopy
+from dataclasses import asdict
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -17,16 +18,18 @@ import traci.constants as tc
 from . import four_way as scene
 from .demand import load
 from .metrics import Episode
+from .analytics import Analytics, Settings
+from .runtime import Runtime
 from .observations import Observer, signal
 from .visualization import geometry, snapshot
 
 
 @lru_cache(maxsize=4)
-def _network(green, yellow, all_red, sources):
+def _network(green, yellow, all_red, sources, network):
     """Cache immutable output by timings and plain XML content."""
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "cross.net.xml"
-        cfg = dict(scene.settings(), green=green, yellow=yellow, all_red=all_red)
+        cfg = load(network=network, green=green, yellow=yellow, all_red=all_red)
         scene.build_network(cfg, path)
         return path.read_bytes()
 
@@ -35,7 +38,7 @@ class Runner:
     def __init__(self, seed=None, *, gui=False, speed=None, mode="observe",
                  distance=100.0, window=30.0, threshold=0.1, routes=None,
                  output_dir=None, startup_timeout=15.0, scenario="balanced",
-                 statistics=None, **overrides):
+                 statistics=None, analytics=False, runtime=False, events=(), **overrides):
         if mode not in ("simulation", "observe", "visual"):
             raise ValueError("Unknown runner mode")
         for value in (distance, window, threshold, startup_timeout, speed if speed is not None else 1):
@@ -45,6 +48,11 @@ class Runner:
             overrides["seed"] = seed
         self.cfg = load(scenario, **overrides)
         self.statistics = statistics
+        self.rolling = runtime or bool(events)
+        self.events = deepcopy(events)
+        self.detail = Settings() if analytics is True else analytics
+        if self.detail and mode == "simulation":
+            raise ValueError("Analytics needs observation subscriptions")
         self.gui, self.speed, self.mode = gui, speed, mode
         self.distance, self.window, self.threshold = distance, window, threshold
         self.routes = routes
@@ -74,22 +82,36 @@ class Runner:
         root = Path(self.tmp.name)
         net = root / "cross.net.xml"
         files = sorted((scene.SCENE / "network").glob("cross.*.xml"))
+        if self.cfg.get("network") == "extended":
+            files.append(scene.SCENE / "network" / "uturn.con.xml")
         net.write_bytes(_network(self.cfg["green"], self.cfg["yellow"], self.cfg["all_red"],
-                                 tuple(p.read_bytes() for p in files)))
+                                 tuple(p.read_bytes() for p in files), self.cfg.get("network", "legacy")))
         self.net = ET.parse(net).getroot()
         self._geometry = None
-        self.mapping = scene.links(self.net)
+        self.mapping = scene.movement_links(self.net, self.cfg.get("network") == "extended")
         lengths = {l.get("id"): float(l.get("length")) for l in self.net.findall("edge/lane")
                    if "_in_" in l.get("id")}
         routes = scene.demand(self.cfg) if self.routes is None else deepcopy(self.routes)
+        if len({v.get("id") for v in routes}) != len(routes):
+            raise ValueError("Duplicate departure ID")
+        for v in routes:
+            if self.rolling:
+                depart = float(v.get("depart"))
+                if not 0 <= depart < self.cfg["duration"] or depart % 0.5:
+                    raise ValueError("Runtime departures must be on the step grid within the horizon")
+            a, b = v.find("route").get("edges").split()
+            if a[:-3] == b[:-4] and (self.cfg.get("network") != "extended"
+                    or v.get("type") not in self.cfg.get("eligible", ("car", "motorcycle", "auto"))
+                    or v.get("departLane") != "2"):
+                raise ValueError("Prohibited U-turn")
         self.last_departure = max((float(v.get("depart")) for v in routes), default=-1)
         schedule = root / "schedule.rou.xml"
-        scene.write_xml(routes, schedule)
+        scene.write_xml(ET.Element("routes") if self.rolling else routes, schedule)
         self.port = sumolib.miscutils.getFreeSocketPort()
         if not self.port:
             raise RuntimeError("No free local port")
         cmd = [scene.binary("sumo-gui" if self.gui else "sumo"), "-c", scene.CONFIG,
-               "-n", net, "-r", f"{scene.SCENE / 'types.rou.xml'},{schedule}",
+               "-n", net, "-r", ",".join(map(str, [*scene.type_files(self.cfg), schedule])),
                "--seed", str(self.cfg["seed"]), "--remote-port", str(self.port),
                "--no-step-log", "--start", "--delay", "0", "--quit-on-end"]
         if self.statistics:
@@ -113,6 +135,8 @@ class Runner:
             self.time = c.simulation.getTime()
             self.done = c.simulation.getMinExpectedNumber() == 0 and not len(routes)
             self.observation = self.visual = self.metrics = None
+            self.analytics = None
+            self.analytics_ms = 0.0
             self.observation_ms = self.visual_ms = 0.0
             events = [tc.VAR_TIME, tc.VAR_MIN_EXPECTED_VEHICLES]
             if self.mode != "simulation":
@@ -123,18 +147,24 @@ class Runner:
                              tc.VAR_WAITING_TIME, tc.VAR_LENGTH]
                 if self.mode == "visual":
                     self.palette = {v.get("id"): tuple(map(int, v.get("color").split(","))) + (255,)
-                                    for v in ET.parse(scene.SCENE / "types.rou.xml").getroot()}
+                                    for path in scene.type_files(self.cfg) for v in ET.parse(path).getroot()}
                     variables += [tc.VAR_POSITION, tc.VAR_TYPE, tc.VAR_ANGLE,
                                   tc.VAR_WIDTH, tc.VAR_ROAD_ID]
                 c.junction.subscribeContext("center", tc.CMD_GET_VEHICLE_VARIABLE, 1000, variables)
-                c.trafficlight.subscribe("center", [tc.TL_RED_YELLOW_GREEN_STATE, tc.TL_SPENT_DURATION])
+                signal_vars = [tc.TL_RED_YELLOW_GREEN_STATE, tc.TL_SPENT_DURATION]
+                if self.mode == "visual":
+                    signal_vars.append(tc.TL_NEXT_SWITCH)
+                c.trafficlight.subscribe("center", signal_vars)
                 self.observer = Observer(lengths, self.distance, self.window, self.threshold)
                 initial = self._lights()
                 self.metrics = Episode(routes, lengths, self.window, self.threshold, initial)
                 self.observation = self.observer.sample(0, {}, initial)
+                if self.detail:
+                    self.analytics = Analytics(self, routes, self.detail)
                 if self.mode == "visual":
-                    self.visual = snapshot(0, {}, self.palette)
+                    self.visual = self._visual({})
             c.simulation.subscribe(events)
+            self.runtime = Runtime(self, routes, self.events) if self.rolling else None
         finally:
             watchdog.cancel()
             watchdog.join()
@@ -143,6 +173,11 @@ class Runner:
     def _lights(self):
         data = self.conn.trafficlight.getSubscriptionResults("center")
         return signal(data[tc.TL_RED_YELLOW_GREEN_STATE], data[tc.TL_SPENT_DURATION], self.mapping)
+
+    def _visual(self, rows):
+        data = self.conn.trafficlight.getSubscriptionResults("center")
+        return dict(snapshot(self.time, rows, self.palette), signal=asdict(self.observation.signal),
+                    remaining_s=max(0, data[tc.TL_NEXT_SWITCH] - self.time))
 
     @property
     def geometry(self):
@@ -160,6 +195,8 @@ class Runner:
                 if self.speed:
                     target = self.origin + (self.time + self.dt) / self.speed
                     time.sleep(max(0, target - time.perf_counter()))
+                if self.runtime:
+                    self.runtime.submit()
                 self.conn.simulationStep()
                 events = self.conn.simulation.getSubscriptionResults()
                 self.time = events[tc.VAR_TIME]
@@ -172,14 +209,35 @@ class Runner:
                     self.observation = self.observer.sample(self.time, rows, lights)
                     self.observation_ms = 1000 * (time.perf_counter() - start)
                     self.metrics.update(self.time, self.dt, events, rows, lights)
+                    if self.analytics:
+                        start = time.perf_counter()
+                        self.analytics.update(rows)
+                        self.analytics_ms = 1000 * (time.perf_counter() - start)
                     if self.mode == "visual":
                         start = time.perf_counter()
-                        self.visual = snapshot(self.time, rows, self.palette)
+                        self.visual = self._visual(rows)
                         self.visual_ms = 1000 * (time.perf_counter() - start)
             return self.observation
         except BaseException:
             self.close()
             raise
+
+    def _event(self, *args, **kwargs):
+        if not self.conn or not self.runtime:
+            raise RuntimeError("Start with runtime=True for live demand")
+        return self.runtime.record(*args, **kwargs)
+
+    def set_arrival_rate(self, approach, vehicles_per_hour):
+        return self._event("rate", approach, vehicles_per_hour)
+
+    def pause_arrivals(self, approach):
+        return self.set_arrival_rate(approach, 0)
+
+    def trigger_surge(self, approach, multiplier, duration_s):
+        return self._event("surge", approach, multiplier, duration_s=duration_s)
+
+    def inject_vehicles(self, approach, count):
+        return self._event("inject", approach, count)
 
     def reset(self, seed=None, *, scenario=None, routes=None, **overrides):
         if seed is not None:

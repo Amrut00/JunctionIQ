@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .four_way import (CONFIG, ENV, SCENE, SIDES, binary, build_network, demand,
-                       settings, vehicle, write_xml)
+                       settings, type_files, vehicle, write_xml)
 
 TYPES_FILE = SCENE / "types.rou.xml"
 
@@ -29,7 +29,8 @@ def controlled(cfg: dict) -> ET.Element:
 
 
 def check_tracks(path: Path, cfg: dict, routes: ET.Element) -> None:
-    lengths = {v.get("id"): float(v.get("length")) for v in ET.parse(TYPES_FILE).getroot()}
+    lengths = {v.get("id"): float(v.get("length")) for file in type_files(cfg)
+               for v in ET.parse(file).getroot()}
     stage = cfg["green"] + cfg["yellow"] + cfg["all_red"]
     step = float(ET.parse(CONFIG).find("time/step-length").get("value"))
     paths = {}
@@ -64,11 +65,12 @@ def check_tracks(path: Path, cfg: dict, routes: ET.Element) -> None:
         if (SIDES[int(entry // stage) % 4] + "_in" != origin
                 or entry % stage >= cfg["green"] + cfg["yellow"]):
             raise ValueError(f"Entry on red: {v.get('id')} at {entry}")
-        if v.get("departPos"):
+        if v.get("departPos") and v.get("type") in ("truck", "bus"):
             after_yellow = entry - float(v.get("depart")) - 1
             if not 0 <= after_yellow < cfg["yellow"]:
                 raise ValueError(f"Missed controlled yellow entry: {v.get('id')} {after_yellow}")
-        if (trace[0] != f"{origin}_{lane}" or trace[-1] != f"{dest}_{lane}"
+        exit_lane = "0" if origin[:-3] == dest[:-4] else lane
+        if (trace[0] != f"{origin}_{lane}" or trace[-1] != f"{dest}_{exit_lane}"
                 or not any(x.startswith(":center_") for x in trace)):
             raise ValueError(f"Unexpected crossing for {v.get('id')}: {trace}")
 
@@ -78,7 +80,7 @@ def replay(cfg: dict, net: Path, routes: ET.Element, end: int, tracks=False) -> 
         root = Path(tmp)
         schedule = root / "demand.rou.xml"
         write_xml(routes, schedule)
-        cmd = [binary("sumo"), "-c", CONFIG, "-n", net, "-r", f"{TYPES_FILE},{schedule}",
+        cmd = [binary("sumo"), "-c", CONFIG, "-n", net, "-r", ",".join(map(str, [*type_files(cfg), schedule])),
                "--seed", str(cfg["seed"]), "--end", str(end), "--no-step-log",
                "--summary-output", "summary.xml", "--statistic-output", "stats.xml"]
         if tracks:

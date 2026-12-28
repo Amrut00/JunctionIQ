@@ -31,20 +31,48 @@ def write_xml(root: ET.Element, path: Path) -> None:
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
-def links(net: ET.Element) -> dict:
-    mapping = {(c.get("from"), c.get("fromLane")): int(c.attrib["linkIndex"])
-               for c in net.findall("connection") if c.get("tl") == "center"}
-    expected = {(s + "_in", str(i)) for s in SIDES for i in range(3)}
-    if set(mapping) != expected or set(mapping.values()) != set(range(12)):
-        raise ValueError("Expected 12 distinct controlled lanes")
+def movement(origin, destination):
+    return ("uturn", *TURNS)[(SIDES.index(destination) - SIDES.index(origin)) % 4]
+
+
+def movement_links(net, extended):
+    expected = {(s + "_in", d + "_out", str(min(i, 2)), str(i % 3))
+                for j, s in enumerate(SIDES) for i in range(4 if extended else 3)
+                for d in [SIDES[(j + i + 1) % 4]]}
+    connections = [c for c in net.findall("connection") if not c.get("from").startswith(":")]
+    mapping = {}
+    owners = {}
+    for c in connections:
+        key = tuple(c.get(k) for k in ("from", "to", "fromLane", "toLane"))
+        index = int(c.attrib["linkIndex"])
+        if (c.get("tl") != "center" or key in mapping or not c.get("via")
+                or owners.setdefault(index, key[0]) != key[0]):
+            raise ValueError(f"Ambiguous controlled connection {key}")
+        mapping[key] = index
+    if set(mapping) != expected or set(owners) != set(range(len(owners))):
+        raise ValueError("Unexpected movement set or signal indices")
     return mapping
+
+
+def links(net):
+    """Phase 1.1 compatibility for legacy lane-index callers."""
+    return {(a, i): idx for (a, _, i, _), idx in movement_links(net, False).items()}
+
+
+def type_files(cfg):
+    names = ["types.rou.xml"]
+    if cfg.get("network") == "extended":
+        names.append("auto.rou.xml")
+    return [SCENE / name for name in names]
 
 
 def build_network(cfg: dict, output: Path) -> None:
     validate(cfg)
     output.parent.mkdir(parents=True, exist_ok=True)
+    extended = cfg.get("network") == "extended"
+    connections = "cross.con.xml" + (",uturn.con.xml" if extended else "")
     cmd = [binary("netconvert"), "-n", "cross.nod.xml", "-e", "cross.edg.xml",
-           "-x", "cross.con.xml", "--no-turnarounds", "--lefthand",
+           "-x", connections, "--no-turnarounds", "--lefthand",
            "--junctions.internal-link-detail", "16", "--junctions.corner-detail", "10"]
     with TemporaryDirectory() as tmp:
         net = Path(tmp) / "cross.net.xml"
@@ -52,7 +80,7 @@ def build_network(cfg: dict, output: Path) -> None:
         def convert(extra):
             subprocess.run([*cmd, *extra, "-o", net], cwd=SCENE / "network",
                            check=True, env=ENV, timeout=30)
-            return links(ET.parse(net).getroot())
+            return movement_links(ET.parse(net).getroot(), extended)
 
         mapping = convert([])
         root = ET.Element("tlLogics")
@@ -60,8 +88,8 @@ def build_network(cfg: dict, output: Path) -> None:
                               programID="0", offset="0")
         for side in SIDES:
             for key, indication in (("green", "G"), ("yellow", "y"), ("all_red", "r")):
-                state = ["r"] * len(mapping)
-                for (edge, lane), index in mapping.items():
+                state = ["r"] * (1 + max(mapping.values()))
+                for (edge, _, _, _), index in mapping.items():
                     if edge == side + "_in":
                         state[index] = indication
                 ET.SubElement(logic, "phase", duration=str(cfg[key]), state="".join(state))
@@ -71,8 +99,9 @@ def build_network(cfg: dict, output: Path) -> None:
         output.write_bytes(net.read_bytes())
 
 
-def vehicle(side: str, lane: int, kind: str, depart: float, name: str) -> ET.Element:
-    destination = SIDES[(SIDES.index(side) + lane + 1) % 4]
+def vehicle(side: str, lane: int, kind: str, depart: float, name: str, turn=None) -> ET.Element:
+    turn = turn or TURNS[lane]
+    destination = SIDES[(SIDES.index(side) + ("uturn", *TURNS).index(turn)) % 4]
     item = ET.Element("vehicle", id=name, type=kind, depart=f"{depart:.1f}",
                       departLane=str(lane))
     ET.SubElement(item, "route", edges=f"{side}_in {destination}_out")

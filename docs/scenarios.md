@@ -1,5 +1,7 @@
 # Synthetic demand and fixed-time measurements
 
+This guide describes legacy replay. All nine presets also accept [extended configuration](extended.md) with a separate 116 s program, five vehicle types and four turn weights. Keep [extended measurements](extended-results.md) separate from the baseline below.
+
 These are development experiments on one simulated left-hand intersection. No parameters were fitted to Indian traffic counts. The static 104 s cycle, lanes, 0.5 s step and vehicle definitions remain unchanged.
 
 ## Presets

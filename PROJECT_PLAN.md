@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0, 1.1, 1.2 and 1.3 are complete. The validated intersection has an isolated TraCI runner, traffic observations, nine synthetic demand presets and a measured fixed-time baseline. Reserve unseen seeds for Phase 5. Dashboard and additional controllers remain planned.
+Phases 0 through 1.4 are complete. The [extended simulation](docs/extended.md) adds a 16-movement network alongside the legacy baseline, replayable runtime demand and optional dashboard data. Review [clearance, capacity and performance](docs/extended-results.md) before Phase 2. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |

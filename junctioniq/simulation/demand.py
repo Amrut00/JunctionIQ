@@ -9,6 +9,7 @@ import random
 
 from junctioniq.common.observations import DIRECTIONS
 
+ELIGIBLE = ("car", "motorcycle", "auto")
 ROOT = Path(__file__).resolve().parents[2] / "scenarios" / "four_way"
 TURNS = ("left", "straight", "right")
 TYPES = ("car", "motorcycle", "bus", "truck")
@@ -39,6 +40,15 @@ def load(scenario="balanced", **overrides) -> dict:
     if not isinstance(scenario, dict):
         raise ValueError("Expected a preset name or JSON object")
     cfg = deepcopy(base | scenario | overrides)
+    if cfg.get("network") == "extended":
+        if "all_red" not in scenario and "all_red" not in overrides:
+            cfg["all_red"] = 6
+        if "turns" not in scenario and "turns" not in overrides:
+            cfg["turns"] = dict(left=.2, straight=.55, right=.2, uturn=.05)
+        if "mix" not in overrides and ("mix" not in scenario or preset):
+            cfg["mix"] = dict(car=.45, motorcycle=.30, auto=.10, bus=.05, truck=.10)
+            if preset and cfg["name"] == "mixed_traffic":
+                cfg["mix"] = dict(car=.25, motorcycle=.40, auto=.10, bus=.10, truck=.15)
     if preset:
         side = cfg.get("dominant", "north")
         if "dominant" in cfg and side not in DIRECTIONS:
@@ -61,7 +71,7 @@ def number(x):
 
 
 def validate(cfg: dict):
-    allowed = {"name", "seed", "duration", "green", "yellow", "all_red", "rate_per_hour",
+    allowed = {"network", "eligible", "name", "seed", "duration", "green", "yellow", "all_red", "rate_per_hour",
                "mix", "turns", "rates", "turns_by_side", "dominant", "segments", "multiplier"}
     if set(cfg) - allowed or not isinstance(cfg.get("name"), str) or not cfg["name"].strip():
         raise ValueError("Unknown field or invalid scenario name")
@@ -85,10 +95,21 @@ def validate(cfg: dict):
                 or not math.isclose(sum(weights.values()), 1)):
             raise ValueError("Invalid probabilities")
 
-    check_weights(cfg.get("mix"), TYPES)
-    check_weights(cfg.get("turns"), TURNS)
-    for weights in cfg.get("turns_by_side", {}).values():
-        check_weights(weights, TURNS)
+    extended = cfg.get("network", "legacy") == "extended"
+    eligible = cfg.get("eligible", ELIGIBLE if extended else ())
+    if (cfg.get("network", "legacy") not in ("extended", "legacy")
+            or not isinstance(eligible, (list, tuple)) or any(k not in ELIGIBLE for k in eligible)
+            or (eligible and not extended)):
+        raise ValueError("Invalid network or U-turn eligibility")
+    check_weights(cfg.get("mix"), (*TYPES, "auto") if extended else TYPES)
+    for side in DIRECTIONS:
+        weights = cfg.get("turns_by_side", {}).get(side, cfg.get("turns"))
+        check_weights(weights, (*TURNS, "uturn") if extended else TURNS)
+        u = weights.get("uturn", 0)
+        permitted = sum(cfg["mix"][k] for k in set(eligible))
+        if (u > 0 and not permitted) or (u == 1 and permitted < 1 - 1e-9):
+            raise ValueError("No valid conditional movement distribution")
+    check_weights(cfg.get("turns"), (*TURNS, "uturn") if extended else TURNS)
     multiplier = cfg.get("multiplier", 1)
     if not number(multiplier) or not isinstance(cfg.get("segments", []), list):
         raise ValueError("Invalid multiplier or segments")
@@ -126,13 +147,27 @@ def periods(cfg, side) -> list[Segment]:
     return result
 
 
+def draw(cfg, side, rng, depart, name):
+    turns = cfg.get("turns_by_side", {}).get(side, cfg["turns"])
+    if cfg.get("network") == "extended":
+        kinds = (*TYPES, "auto")
+        kind = rng.choices(kinds, [cfg["mix"][k] for k in kinds])[0]
+        options = (*TURNS, "uturn") if kind in cfg.get("eligible", ELIGIBLE) else TURNS
+        turn = rng.choices(options, [turns[k] for k in options])[0]
+        lane = 2 if turn == "uturn" else TURNS.index(turn)
+    else:
+        lane = rng.choices(range(3), [turns[k] for k in TURNS])[0]
+        kind = rng.choices(TYPES, [cfg["mix"][k] for k in TYPES])[0]
+        turn = TURNS[lane]
+    return side, lane, kind, math.floor(depart * 2) / 2, name, turn
+
+
 def arrivals(cfg):
     """Preserve legacy draws for unmodified 900 s, 300 vph approaches."""
     validate(cfg)
     legacy = random.Random(cfg["seed"])
     offset = 0
     for side in DIRECTIONS:
-        turns = cfg.get("turns_by_side", {}).get(side, cfg["turns"])
         sections = periods(cfg, side)
         original = sections == [Segment(0, cfg["duration"], 300)] and cfg["duration"] <= 900
         if cfg["duration"] <= 900:
@@ -140,10 +175,9 @@ def arrivals(cfg):
             # regardless of any changes on this or earlier approaches.
             t = 0.0
             while (t := t + legacy.expovariate(300 / 3600)) < 900:
-                lane = legacy.choices(range(3), [turns[k] for k in TURNS])[0]
-                kind = legacy.choices(TYPES, [cfg["mix"][k] for k in TYPES])[0]
+                item = draw(cfg, side, legacy, t, f"{side}_{offset:05d}")
                 if original and t < cfg["duration"]:
-                    yield side, lane, kind, math.floor(t * 2) / 2, f"{side}_{offset:05d}"
+                    yield item
                 offset += 1
         if original:
             continue
@@ -154,7 +188,6 @@ def arrivals(cfg):
                 continue
             t = section.start
             while (t := t + rng.expovariate(section.rate / 3600)) < section.end:
-                lane = rng.choices(range(3), [turns[k] for k in TURNS])[0]
-                kind = rng.choices(TYPES, [cfg["mix"][k] for k in TYPES])[0]
-                yield side, lane, kind, math.floor(t * 2) / 2, f"{side}_{index:05d}"
+                item = draw(cfg, side, rng, t, f"{side}_{index:05d}")
+                yield item
                 index += 1

@@ -1,5 +1,7 @@
 # TraCI runner and measurements
 
+For Phase 1.4 see the [dashboard contract, inspection and rolling replay](extended.md) and [matched mode measurements](extended-results.md). Use `Runner(network="extended", mode="visual", analytics=True)` for all dashboard fields. Runtime insertion is independently opt-in with `runtime=True`. Defaults and the earlier measurements below use legacy static replay.
+
 ## Lifecycle
 
 Run from the repository root with the project interpreter. Localhost TCP must be permitted.

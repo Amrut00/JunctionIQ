@@ -11,7 +11,7 @@ from junctioniq.common.observations import Approach, DIRECTIONS, Observation, Si
 def signal(state: str, elapsed: float, links: dict) -> Signal:
     colors = {}
     for side in DIRECTIONS:
-        codes = {state[links[side + "_in", str(i)]].lower() for i in range(3)}
+        codes = {state[i].lower() for key, i in links.items() if key[0] == side + "_in"}
         code, = codes
         colors[side] = {"g": "green", "y": "yellow", "r": "red"}[code]
     green = next((s for s in DIRECTIONS if colors[s] == "green"), None)

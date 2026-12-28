@@ -1,3 +1,11 @@
+# Phase 1.4 complete
+
+Implemented the optional 16-movement network, auto-rickshaws, granular evaluation and inspection, bounded history, rendering schema 1.4 and rolling demand replay. [Commands and contract](docs/extended.md) include the 120 s surge demo (37 to 46 scheduled). A three-second clearance left 16 residual vehicle observations at handovers. Six seconds cleared all tested handovers. Legacy stays at 104 s.
+
+Environment, pip check, 74 tests and original validation passed. Repeated all 45 legacy runs and compared both summary and drainage CSVs excluding startup and wall timings. All deterministic fields matched. [Extended results](docs/extended-results.md) cover 27 preset and three stress runs, a separate capacity estimate of 870.58 vehicles/hour per approach and matched performance. The nine presets had 525 unfinished trips after drainage. The separate stress case had 51. All were accounted for. GUI smoke ran one 116 s stress cycle with 47 scheduled and 19 crossings including 10 U-turns.
+
+Phase 2 remains pending. Keep historical queries separate from live frames and reserve the lightweight observation path for controller work.
+
 # Phase 1.3 complete
 
 Added [nine demand presets and a fixed-time benchmark](docs/scenarios.md). The original five development-seed balanced XML hashes matched Phase 1.2. The 104 s program, network and vehicle types were unchanged. The final calibration measured 343.16 queued straight exits/hour per approach. Near-saturation and heavy presets use 560 and 960 vehicles/hour per approach.
