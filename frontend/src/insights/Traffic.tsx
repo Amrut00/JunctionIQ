@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { sides } from "../types.ts";
 
-import { pretty, type EventRow } from "./data.ts";
+import { duration as clock, pretty, type EventRow } from "./data.ts";
 import { request, useRead } from "./fetch.ts";
 import { Table } from "./Tables.tsx";
 
@@ -9,12 +9,18 @@ export function Traffic({
 	generation,
 	now,
 	live,
+	pending,
+	finished,
+	restart,
 	disabled,
 }: {
 	generation: number;
 	now: number;
 	live: boolean;
 	disabled: boolean;
+	pending: number;
+	finished: boolean;
+	restart: () => void;
 }) {
 	const [side, setSide] = useState("north");
 	const [when, schedule] = useState("");
@@ -26,12 +32,7 @@ export function Traffic({
 		[note, tell] = useState(""),
 		[error, fail] = useState("");
 	const [revision, refresh] = useState(0);
-	const events = useRead<EventRow[]>(
-		"/simulation/events",
-		live,
-		revision,
-		1800,
-	);
+	const events = useRead<EventRow[]>("/simulation/events", live, revision, 450);
 	async function apply(op: string, value = 0, duration_s?: number) {
 		if (busy) return;
 		setBusy(true);
@@ -49,7 +50,9 @@ export function Traffic({
 					time_s: when ? Number(when) : undefined,
 				},
 			);
-			tell(`${pretty(e.approach)} · ${e.op} accepted for ${e.time_s} s`);
+			tell(
+				`${pretty(e.approach)} · ${e.op} accepted${op === "inject" ? ` · ${value} vehicles` : ""} for ${e.time_s} s`,
+			);
 			refresh((n) => n + 1);
 		} catch (e) {
 			fail(String(e));
@@ -57,8 +60,52 @@ export function Traffic({
 			setBusy(false);
 		}
 	}
+	const log = events.data ?? [];
+	const future = log.filter((e) => e.time_s > now);
+	const active = log.filter((e) => e.time_s <= now);
+	const paused = sides.filter(
+		(a) =>
+			active
+				.filter(
+					(e) => e.approach === a && ["rate", "pause", "resume"].includes(e.op),
+				)
+				.at(-1)?.op === "pause",
+	);
 	return (
 		<>
+			{finished && (
+				<>
+					<p>
+						The horizon has been reached. Restart to change demand in a fresh
+						run.
+					</p>
+					<button type="button" onClick={restart}>
+						Restart simulation
+					</button>
+				</>
+			)}
+			<p>
+				{pending} pending insertion · Paused approaches:{" "}
+				{paused.join(", ") || "none"}
+			</p>
+			{active
+				.filter((e) => e.duration_s && e.time_s + e.duration_s > now)
+				.map((e) => (
+					<p key={log.indexOf(e)}>
+						{pretty(e.approach)} · {e.value}× surge until{" "}
+						{clock(e.time_s + (e.duration_s ?? 0))}
+					</p>
+				))}
+			{future.length > 0 && (
+				<details open>
+					<summary>Upcoming · {future.length}</summary>
+					{future.map((e) => (
+						<p key={log.indexOf(e)}>
+							{clock(e.time_s)} · {pretty(e.approach)} · {e.op} {e.value || ""}
+						</p>
+					))}
+				</details>
+			)}
 			<fieldset disabled={busy || disabled}>
 				<div className="fields">
 					<label>
@@ -201,7 +248,9 @@ export function Traffic({
 						? "Scheduled"
 						: e.duration_s && e.time_s + e.duration_s <= now
 							? "Ended"
-							: "Applied",
+							: e.duration_s
+								? "Active"
+								: "Applied",
 				])}
 			/>
 		</>

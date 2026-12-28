@@ -1,4 +1,4 @@
-# Phase 2.2.2 measurements
+# Fixed-time measurements through Phase 2.2.3
 
 All times are simulated seconds unless labelled otherwise. Each update covers one 0.5 s step, timestamped at its end. Pausing, client count and WebSocket sampling do not affect accumulation.
 
@@ -39,6 +39,29 @@ Run `.\.venv\Scripts\python.exe -m benchmarks.preliminary` from the repository r
 |U-turn heavy|349/61/0|22|93|96.78%|4.13|
 
 Thresholds overlap. Do not sum columns or interpret incidents as distinct vehicles. Wall times measure the instrumented step loop only, excluding startup, reporting and browser work. One seed is preliminary. Compare matched horizons, demand edits and seeds and always include pending demand alongside wait statistics.
+
+## Phase 2.2.3 fairness and incomplete observations
+
+All new results live under equity in the report. Counts start over on a new episode. Settings in junctioniq.simulation.analytics control monitoring independently of the signal program. The following are defaults.
+
+- **Cumulative wait** counts an inserted ID once per strict threshold above 120, 180 or 300 stopped seconds. Movement resets continuous waiting but preserves cumulative time. first_exceedances records the first over-limit step with ID, approach, latest incoming lane, movement and class. A single vehicle can appear in all three counts.
+- **Missed green** requires presence on the relevant incoming approach immediately before its green and on every sample through the end of that complete fixed-time green. An arrival during green is excluded. An entry on the last green step is served. A partial final green adds nothing. A green that ends at the horizon counts. Two and three are overlapping counts of vehicles missing at least that many greens, maximum is per vehicle. Zone and upstream count missed opportunities, classified by the front bumper at green onset within or beyond the detector (default 100 m). A distant vehicle may still be travelling freely. These counts alone cannot establish avoidable starvation.
+- **Approach residence** measures insertion to first observed internal lane, falling back to the first outgoing sample if internal observation was skipped. Zone residence starts at the first in-range incoming sample. Both include moving time. Insertion uses SUMO departure time at step start, detection and entry use sample ends, with up to one step of sampling uncertainty. trips includes elapsed residence, first timestamps, incomplete flags and per-ID missed greens. residence includes ongoing durations through the snapshot. completed_residence and completed_zone use only observed entries, excluding missing zone observations for the latter. Each distribution reports count, mean, linear P95 and maximum. Incomplete observations are lower bounds.
+- **Pending** tracks current and maximum simultaneous SUMO insertion backlog, including individual approaches. vehicle_s integrates the count at every step times step length. This includes realized insertion delays plus elapsed delay of still pending requests. insertion summarizes realized delays for inserted IDs including zeros. pending_trips lists uninserted IDs and elapsed delay separately. Never add pending a second time to unfinished. Pending requests have no approach residence yet.
+- **Active warnings** retain a single onset timestamp per condition, origin and affected ID where applicable. Defaults are continuous wait over 60 s, cumulative wait over 120 s, at least two missed greens while incoming, any lane at least 75% occupied, a backlog growing to at least five pending requests per approach, and demand red over 90 s. Backlog warnings persist until below threshold. Occupancy is a storage proxy. Cumulative alerts retire on departure, historical exceedances remain. Configure wait_limits_s, cumulative_s, missed_limit, storage_ratio, pending_limit and red_limit_s in Python. Warnings do not change signal decisions.
+
+### Matched validation
+
+Same four inputs and procedure as above. No edits, warm-up or drainage. Each instrumented episode summary matched its direct run. All four crossing totals also matched Phase 2.2.2. All safety and reconciliation counters remained zero.
+
+|Scenario|Crossed|Unique >120/180/300 s|Missed ≥2 / ≥3|Max missed|Max residence s|Max realized insertion s|Peak pending|Pending vehicle-s|
+|---|---:|---|---|---:|---:|---:|---:|---:|
+|Balanced|259|0/0/0|0/0|1|122.5|4|2|13.5|
+|Heavy|649|287/128/28|169/59|5|565|253.5|68|15,135.5|
+|Directional imbalance|265|86/47/18|60/30|4|529.5|225|30|7,750|
+|U-turn heavy|309|131/50/8|70/18|3|430.5|4.5|3|85|
+
+Heavy traffic had 9,104.5 realized insertion-delay seconds and another 6,031 seconds accrued by 65 pending vehicles. Average insertion delay for inserted vehicles alone was 10.53 s. A low completed-only mean can hide an unresolved backlog.
 
 ## Controller boundary
 

@@ -159,6 +159,11 @@ async def analytics():
     return await dispatch("analytics")
 
 
+@app.get("/analytics/view")
+async def view(generation: Generation, dimension: Literal["approach", "lane", "movement", "type", "fairness"]):
+    return await dispatch("view", generation=generation, dimension=dimension)
+
+
 @app.get("/analytics/report")
 async def report(generation: Generation):
     return await dispatch("report", generation=generation)

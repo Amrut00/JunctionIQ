@@ -1,4 +1,4 @@
-# Live dashboard · Phase 2.2.2
+# Live dashboard · Phase 2.2.3
 
 Use two PowerShell terminals at the repository root. The [Windows setup](../README.md) supplies the project virtual environment and SUMO 1.29.0. Development used Node 26.1.0 and npm 11.14.1. Use the committed lockfile. No additional image or font service is needed.
 
@@ -43,6 +43,14 @@ After upgrading, restart the backend and reinstall frontend dependencies with th
 6. Pause and open Report. Download JSON and CSV and compare summary.crossed, intersection.stops and the event list. CSV uses path,value rows with dotted keys, zero-based array indices and blank nulls. Exports use the displayed snapshot. Let the run finish and refresh to confirm retention. Export before resetting. Reset should clear events, records, selection and charts for all tabs.
 
 See [populations and measurement limits](metrics.md). Only the fixed-time policy runs. Traffic controls change demand only.
+
+## Phase 2.2.3 review
+
+- Select Analytics in the header or Expand in a panel. Split view restores the map alongside the panel. Simulation hides the panel and Analytics reopens it. Verify the same filter or selected vehicle, camera and continuing clock. Closing the panel clears selection. Click an approach bar for its filtered overview. The queue card also links to active warnings.
+- Sort with a column heading. Open Columns to customize larger tables. The first column and headings remain visible while scrolling. Blue identifies records and gold flags elevated waits or occupancy. Hover for definitions and precise seconds. Timestamps use minutes and seconds, with half seconds where applicable. A dash indicates unavailable data.
+- Open Settings and toggle any combination of the seven diagnostic layers. All start off. Occupancy colors use absolute fractions of whole-lane length, mint below 40%, gold from 40% to below 75%, coral from 75%. The legend includes percentages. Lane tags list the indices in order. Q is the approach queue. Roadside labels skip overlaps and can be clipped outside the viewport. Wait seconds show positive continuous waits. The cyan dashed path uses the selected route geometry. Traffic and signals draw above the diagnostics.
+- Compare Warnings with Fairness and the [definitions](metrics.md). Warnings clear as conditions resolve. Check the latest snapshot against the simulated clock at 20×. A lag label appears on detailed tables when the difference exceeds the larger of 2 simulated seconds and 0.35 times the speed multiplier. Pause to synchronize. Expand any history plot and hover for values.
+- In Traffic check pending insertion, paused approaches, scheduled events and active surges. At the horizon export Report before choosing Restart simulation. It replaces results for everyone. Check both downloads for equity.trips, pending_trips, missed, first_exceedances and the complete event log.
 
 ## Data and rendering
 

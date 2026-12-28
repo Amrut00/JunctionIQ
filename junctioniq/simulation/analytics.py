@@ -20,6 +20,10 @@ class Settings:
     stop_s: float = 1
     wait_limits_s: tuple = (60, 90, 120)
     red_limit_s: float = 90
+    cumulative_s: tuple = (120, 180, 300)
+    missed_limit: int = 2
+    pending_limit: int = 5
+    storage_ratio: float = .75
     excessive_s: tuple = (90, 120, 180)
     levels: tuple = (.05, .25, .55, .85)
     gap_m: float = 10
@@ -27,11 +31,14 @@ class Settings:
     storage_m: float = 7
 
     def check(self, dt, threshold):
-        for x in (self.red_limit_s, *self.wait_limits_s, self.sample_s, self.retain_s, self.resume_mps, self.stop_s, self.gap_m,
+        for x in (*self.cumulative_s, self.missed_limit, self.pending_limit, self.storage_ratio,
+                  self.red_limit_s, *self.wait_limits_s, self.sample_s, self.retain_s, self.resume_mps, self.stop_s, self.gap_m,
                   self.persist_s, self.storage_m, *self.excessive_s, *self.levels):
             if not math.isfinite(x) or x <= 0:
                 raise ValueError("Expected finite positive analytics settings")
-        if (not self.wait_limits_s or sorted(set(self.wait_limits_s)) != list(self.wait_limits_s)
+        if (not self.cumulative_s or self.storage_ratio > 1
+                or sorted(set(self.cumulative_s)) != list(self.cumulative_s)
+                or not self.wait_limits_s or sorted(set(self.wait_limits_s)) != list(self.wait_limits_s)
                 or self.sample_s % dt or self.retain_s < self.sample_s or self.resume_mps <= threshold
                 or len(self.levels) != 4 or self.levels[-1] > 1 or len(self.excessive_s) != 3
                 or any(sorted(set(xs)) != list(xs) for xs in (self.levels, self.excessive_s))):

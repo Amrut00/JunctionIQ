@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 2.2.2 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 2.2.3 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Phases 0 through 2.2.2 are complete. The [live dashboard](docs/dashboard.md) con
 | 2.1 | Real-time backend | Single SUMO worker, multi-client WebSockets, REST controls and matched direct runs |
 | 2.2.1 | Interactive live dashboard | React and PixiJS, shared controls, signal timing, queue and crossing metrics |
 | 2.2.2 | Detailed analytics | Step-level records, live inspection, charts, demand edits and [fixed-time measurements](docs/metrics.md) |
+| 2.2.3 | Dashboard polish and fairness | Expanded workspace, opt-in overlays, scoped reads, missed greens, approach residence, pending time and matched integration validation |
 | 3 | Baseline controllers and signal safety | Fixed-time and adaptive rules with tested deterministic transitions |
 | 4 | Reinforcement learning | Gymnasium contract tests and seeded headless DQN training through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |

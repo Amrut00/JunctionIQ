@@ -9,7 +9,12 @@ import { scenery } from "./roads.ts";
 import type { Picked } from "../insights/data.ts";
 import { world as toWorld, inside, pickLane } from "./selection.ts";
 
+import { drawLayers } from "./layers.ts";
+import type { Analytics } from "../types.ts";
 export class Scene {
+	layers = new Set<string>();
+	stats?: Analytics;
+	workspace?: (tab: string) => void;
 	selection?: Picked;
 	onSelect?: (v: Picked) => void;
 	highlight(v?: Picked) {
@@ -22,6 +27,7 @@ export class Scene {
 	frame?: Frame;
 	report?: (f: Frame) => void;
 	reset(source?: Static) {
+		this.stats = undefined;
 		this.selection = undefined;
 		this.source = source;
 		this.timeline.frames = [];
@@ -49,7 +55,10 @@ export class Scene {
 		const underlay = new Graphics(),
 			overlay = new Graphics();
 		world.addChild(underlay, layer, overlay);
-		host.append(bg, app.canvas);
+		const diagnostics = document.createElement("canvas"),
+			ink = diagnostics.getContext("2d");
+		diagnostics.style.pointerEvents = "none";
+		host.append(bg, diagnostics, app.canvas);
 		const camera = this.camera,
 			unbind = camera.bind(app.canvas);
 		let paths: ReturnType<typeof routes>,
@@ -87,13 +96,17 @@ export class Scene {
 				h = host.clientHeight;
 			if (!w || !h || !scene) return;
 			camera.resize(w, h, scene.geometry);
+			diagnostics.width = w;
+			diagnostics.height = h;
 			bg.width = w * resolution;
 			bg.height = h * resolution;
 			app.renderer.resize(w, h);
 		};
 		const observer = new ResizeObserver(resize);
 		observer.observe(host);
-		let lastDraw = 0;
+		let lastDraw = 0,
+			painted = false,
+			lastStats: Analytics | undefined;
 		const tick = (now: number) => {
 			raf = requestAnimationFrame(tick);
 			if (scene !== this.source) {
@@ -103,6 +116,7 @@ export class Scene {
 				underlay.clear();
 				overlay.clear();
 				if (!scene) {
+					ink?.clearRect(0, 0, camera.w, camera.h);
 					ctx.resetTransform();
 					ctx.clearRect(0, 0, bg.width, bg.height);
 					app.render();
@@ -117,6 +131,7 @@ export class Scene {
 			const { a, b, t } = sample;
 			if (
 				!camera.dirty &&
+				(!this.layers.size || lastStats === this.stats) &&
 				((this.frame === b && t === 1) ||
 					(a.state === "running" && now - lastDraw < 1000 / 65))
 			)
@@ -153,6 +168,22 @@ export class Scene {
 					}
 				}
 				camera.dirty = false;
+			}
+			if (ink && (painted || this.layers.size)) {
+				ink.clearRect(0, 0, camera.w, camera.h);
+				painted = this.layers.size > 0;
+				lastStats = this.stats;
+				const v = a.vehicles.find((v) => v.id === this.selection?.vehicle);
+				if (painted)
+					drawLayers(
+						ink,
+						camera,
+						scene.geometry,
+						a,
+						this.stats,
+						this.layers,
+						v ? paths.get(`${v.approach}_in_${v.movement}`) : undefined,
+					);
 			}
 			fleet.draw(layer, a, b, t, paths);
 			overlay.clear();
@@ -197,6 +228,7 @@ export class Scene {
 			unbind();
 			fleet.destroy();
 			signals.destroy();
+			diagnostics.remove();
 			bg.remove();
 			app.destroy(true, { children: true });
 		};

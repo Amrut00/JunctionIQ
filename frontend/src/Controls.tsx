@@ -32,7 +32,23 @@ export function Header({
 				</strong>
 			</div>
 			<nav className="flex h-full items-center">
-				<b>Simulation</b>
+				<button
+					type="button"
+					aria-pressed={!session.expanded}
+					onClick={() => {
+						session.expand(false);
+						session.scene.workspace?.("hide");
+					}}
+				>
+					Simulation
+				</button>
+				<button
+					type="button"
+					aria-pressed={session.expanded}
+					onClick={() => session.expand(true)}
+				>
+					Analytics
+				</button>
 				<button type="button" disabled title="Upcoming">
 					<GitCompare />
 					Compare <small>Soon</small>

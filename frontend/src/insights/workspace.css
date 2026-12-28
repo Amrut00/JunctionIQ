@@ -164,7 +164,7 @@
 }
 .workspace .scroll {
 	overflow: auto;
-	max-height: 48vh;
+	max-height: 43vh;
 	scrollbar-width: thin;
 	margin: 0.6rem 0;
 }
@@ -282,4 +282,39 @@
 	.tools svg {
 		display: none;
 	}
+}
+
+.workspace.expanded {
+	left: 0.7vw;
+	width: auto;
+	bottom: 1.2vh;
+	padding-inline: clamp(16px, 4vw, 70px);
+}
+.workspace.expanded dl {
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.workspace.expanded .panelContent {
+	padding-inline: 1rem;
+}
+.workspace .lag {
+	color: #ffca64;
+	font-weight: 650;
+}
+.workspace .historical {
+	color: #8dc7ff;
+}
+.workspace .scroll :where(th, td) {
+	font-variant-numeric: tabular-nums;
+}
+.workspace .chips label {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	min-width: 7rem;
+}
+.workspace .chips input {
+	width: auto;
+}
+.workspace .uplot .u-legend {
+	font-size: 0.8rem;
 }

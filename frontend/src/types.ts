@@ -56,6 +56,14 @@ export interface Frame extends Status {
 	remaining_s: number;
 }
 export interface Analytics {
+	time_s?: number;
+	peak?: number;
+	maximum?: number;
+	record_id?: string;
+	warnings?: number;
+	pending?: number;
+	longest?: { id: string; seconds: number };
+	lanes?: Record<string, { occupancy: number; queue: number }>;
 	intersection: {
 		active: number;
 		queue: number;

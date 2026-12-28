@@ -9,6 +9,7 @@ export const api = (
 const ws = import.meta.env.VITE_WS_URL || `${api.replace(/^http/, "ws")}/ws`;
 
 export function useSession() {
+	const [expanded, expand] = useState(false);
 	const [scene] = useState(() => new Scene());
 	const [options, setOptions] = useState<Options>();
 	const [frame, setFrame] = useState<Frame>();
@@ -37,8 +38,10 @@ export function useSession() {
 						clear();
 						scene.reset(m.data);
 						setError("");
-					} else if (m.kind === "analytics") setStats(m.data);
-					else if (m.kind === "frame") {
+					} else if (m.kind === "analytics") {
+						scene.stats = m.data;
+						setStats(m.data);
+					} else if (m.kind === "frame") {
 						const f = m.data;
 						scene.timeline.push(f, performance.now());
 						setConnection("SUMO connected");
@@ -117,6 +120,8 @@ export function useSession() {
 		}
 	}
 	return {
+		expanded,
+		expand,
 		status,
 		frame,
 		stats,

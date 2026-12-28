@@ -1,7 +1,18 @@
+import { fmt, duration } from "./insights/format.ts";
 import { metrics } from "./protocol.ts";
-import { sides, type Analytics, type Frame } from "./types.ts";
+import { sides, type Analytics, type Side, type Frame } from "./types.ts";
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-export function Sidebar({ f, stats }: { f?: Frame; stats?: Analytics }) {
+export function Sidebar({
+	f,
+	stats,
+	inspect,
+	warnings,
+}: {
+	inspect: (s: Side) => void;
+	warnings: () => void;
+	f?: Frame;
+	stats?: Analytics;
+}) {
 	const stage = f?.signal.stage || "";
 	const color = stage.split("_").at(-1);
 	const used = f?.signal.elapsed_s ?? 0,
@@ -30,7 +41,15 @@ export function Sidebar({ f, stats }: { f?: Frame; stats?: Analytics }) {
 				</small>
 			</section>
 			<section className="metrics">
-				<h2>Live metrics</h2>
+				<h2>
+					Live metrics{" "}
+					<small
+						className="float-right text-xs font-normal text-slate-400"
+						title="Analytics time"
+					>
+						{stats?.time_s != null ? duration(stats.time_s) : ""}
+					</small>
+				</h2>
 				<div className="grid grid-cols-2 grow">
 					{[
 						[m?.active, "Active vehicles"],
@@ -53,7 +72,12 @@ export function Sidebar({ f, stats }: { f?: Frame; stats?: Analytics }) {
 			<section className="queues">
 				<h2>Queue by approach</h2>
 				{sides.map((side, i) => (
-					<div key={side} className="row">
+					<button
+						type="button"
+						key={side}
+						className="row"
+						onClick={() => inspect(side)}
+					>
 						<span>{cap(side)}</span>
 						<b>{m?.queues[i] ?? "—"}</b>
 						<div className="track">
@@ -62,8 +86,26 @@ export function Sidebar({ f, stats }: { f?: Frame; stats?: Analytics }) {
 								style={{ width: `${m ? (100 * m.queues[i]) / m.max : 0}%` }}
 							/>
 						</div>
-					</div>
+					</button>
 				))}
+				<button
+					type="button"
+					className="pulse"
+					onClick={warnings}
+					title={`Longest now: ${stats?.longest?.id ?? "none"} · Cumulative record: ${stats?.record_id ?? "none"} · Open warnings`}
+				>
+					<span>
+						Peak {stats?.peak ?? "—"} · Pending {stats?.pending ?? "—"}
+					</span>
+					<strong>{stats?.warnings ?? 0} warnings</strong>
+					<span>
+						Longest {stats?.longest?.id ?? "—"} ·{" "}
+						{fmt(stats?.longest?.seconds ?? 0, " s")}
+					</span>
+					<span title={`${stats?.maximum ?? 0} seconds`}>
+						Record {fmt(stats?.maximum ?? 0, " s")}
+					</span>
+				</button>
 				<details>
 					<summary>Metric definitions</summary>
 					<p>

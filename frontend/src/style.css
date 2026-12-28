@@ -43,13 +43,13 @@ nav {
 	gap: 2.3vw;
 	font-size: 1.08rem;
 }
-nav b {
+nav button[aria-pressed="true"] {
 	position: relative;
 	display: grid;
 	align-items: center;
 	height: 100%;
 }
-nav b:after {
+nav button[aria-pressed="true"]:after {
 	content: "";
 	position: absolute;
 	bottom: 2px;
@@ -500,4 +500,47 @@ dialog::backdrop {
 	.badge {
 		font-size: 0.82rem;
 	}
+}
+
+nav button[aria-pressed="true"] {
+	font-weight: 700;
+}
+.layerGrid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+	font-size: 0.8rem;
+}
+.layerGrid label {
+	display: flex;
+	gap: 6px;
+}
+aside .row {
+	text-align: left;
+	justify-content: normal;
+	gap: 0;
+}
+aside .row:hover {
+	color: var(--green);
+}
+.pulse {
+	font-size: 0.74rem;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	color: #bbccdc;
+	gap: 0.24rem;
+}
+.pulse strong {
+	color: #ffcd67;
+}
+.map .legend {
+	position: absolute;
+	bottom: 4rem;
+	left: 1rem;
+	background: #101820ef;
+	color: white;
+	padding: 6px 10px;
+	border-radius: 6px;
+	font-size: 0.72rem;
+	pointer-events: none;
 }

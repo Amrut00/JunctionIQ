@@ -80,7 +80,11 @@ class Session:
         data = r.analytics.dashboard()
         for key in ("vehicles", "signal", "selected", "remaining_s"):
             data.pop(key)
-        data.update(detection_zone=asdict(r.observation)["approaches"],
+        records = r.analytics.records
+        data.update(peak=r.metrics.peaks["total"], warnings=len(records.equity.alerts),
+                    longest=max(records.longest.values(), key=lambda x: x["seconds"], default=None),
+                    maximum=records.equity.maximum, record_id=records.equity.record_id,
+                    detection_zone=asdict(r.observation)["approaches"],
                     incoming={s: asdict(a) for s, a in r.metrics.full.items()},
                     fairness=r.analytics.fairness(), pending=len(r.metrics.pending))
         return data
@@ -155,10 +159,12 @@ class Session:
             cfg = configuration(**args) if name == "initialize" else self.cfg
             self.initialize(cfg, name == "restart")
             return self.status()
-        if name in ("report", "series"):
+        if name in ("report", "series", "view"):
             a = self.runner.analytics if self.runner else self.archive
             if a is None:
                 raise Problem(409, "No episode available")
+            if name == "view":
+                return dict(a.records.view(a, **args), generation=self.generation)
             if name == "report":
                 return dict(a.records.report(a), generation=self.generation)
             return dict(generation=self.generation, samples=[

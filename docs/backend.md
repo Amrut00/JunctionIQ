@@ -134,3 +134,9 @@ Read G from GET /simulation/status. Use the current generation to avoid mixing e
 - GET /vehicles/{id} and GET /analytics/group accept an optional generation guard. Combine filters as in the quick start. Group details now include peak_queue, peak_at_s, mean_queue, max_continuous and max_cumulative records, mean_stopped_s, arrival_vph, growth_vpm and occupancy. Missing records return null.
 
 Report and series remain accessible after completion or explicit stop until initialize, restart, reset or server shutdown. This is in-memory retention. Export before replacing the session. Detailed reads run on demand in the session worker. Poll only the visible view and avoid concurrent report requests.
+
+## Phase 2.2.3 live reads
+
+GET /analytics/view?generation=G&dimension=approach returns generation, time_s and the selected groups only. Other dimensions are lane, movement, type and fairness. The fairness view includes approach statistics, current warnings, cumulative totals, missed-green summaries, all incident counts and the latest 50 continuous/red incidents. GET /analytics/group now includes time_s. The WebSocket analytics packet adds peak, longest, maximum, record_id and warnings (active count) alongside pending. The frame and observation contracts remain unchanged.
+
+Live group and table queries wait 220 ms between reads. Series uses a 300 ms incremental cursor. Only the visible Report panel polls full reports (1.5 s). Pause and finish trigger fresh reads. On generation changes the workspace remounts, cancels reads and rejects old responses. A stale REST generation gets 409. Report version 2.2.3 adds equity, threshold settings, detector distance and halt speed. Both browser exports include the complete nested results. See [measurement scope](metrics.md).

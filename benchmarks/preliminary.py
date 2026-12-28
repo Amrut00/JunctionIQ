@@ -27,6 +27,19 @@ def measure(name):
                       red_incidents=sum(v["kind"] == "red" for v in report["incidents"]),
                       max_red=max(v["max_demand_red_s"] for v in report["fairness"].values()),
                       utilization=report["utilization_pct"])
+        if expected["crossed"] != dict(balanced=259, heavy=649, directional_imbalance=265,
+                                       uturn_heavy=309)[name]:
+            raise AssertionError("Baseline crossings changed")
+        e = report["equity"]
+        result.update(cumulative=e["cumulative"], missed=e["missed"]["total"],
+                      residence=e["residence"], insertion=e["insertion"], backlog=e["pending"]["total"])
+        for key, read in (("report", lambda: r.analytics.records.report(r.analytics)),
+                          ("approaches", lambda: r.analytics.records.view(r.analytics, "approach"))):
+            start = perf_counter()
+            for _ in range(5):
+                payload = json.dumps(read(), separators=(",", ":"), allow_nan=False)
+            result[key+"_ms"] = (perf_counter()-start)*200
+            result[key+"_bytes"] = len(payload.encode())
         print(json.dumps(result, allow_nan=False), flush=True)
 
 

@@ -13,6 +13,7 @@ import { Header, Controls } from "./Controls.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { useSession, type Session } from "./useSession.ts";
 import "./style.css";
+import { layers } from "./render/layers.ts";
 const Workspace = lazy(() =>
 	import("./insights/Workspace.tsx").then((m) => ({ default: m.Workspace })),
 );
@@ -77,6 +78,11 @@ function MapView({ session: s, hide }: { session: Session; hide: boolean }) {
 					<span />N
 				</div>
 			)}
+			{scene.layers.has("Occupancy") && (
+				<div className="legend" role="status">
+					Occupancy · mint &lt;40% · gold 40–74% · coral ≥75%
+				</div>
+			)}
 			<Suspense fallback={null}>
 				<Workspace key={s.status?.generation ?? 0} s={s} />
 			</Suspense>
@@ -118,6 +124,7 @@ function MapView({ session: s, hide }: { session: Session; hide: boolean }) {
 function Dashboard() {
 	const s = useSession();
 	const dialog = useRef<HTMLDialogElement>(null);
+	const [, redraw] = useState(0);
 	const [hide, setHide] = useState(false);
 	return (
 		<>
@@ -125,7 +132,12 @@ function Dashboard() {
 			<Controls session={s} key={s.status?.generation ?? 0} />
 			<main>
 				<MapView session={s} hide={hide} />
-				<Sidebar f={s.frame} stats={s.stats} />
+				<Sidebar
+					inspect={(approach) => s.scene.onSelect?.({ approach })}
+					warnings={() => s.scene.workspace?.("Warnings")}
+					f={s.frame}
+					stats={s.stats}
+				/>
 			</main>
 			{s.error && (
 				<div className="alert" role="alert">
@@ -154,6 +166,29 @@ function Dashboard() {
 					/>{" "}
 					Show north indicator
 				</label>
+				<h3 className="mt-4">Diagnostic layers</h3>
+				<div className="layerGrid">
+					{layers.map((k) => (
+						<label key={k}>
+							<input
+								type="checkbox"
+								checked={s.scene.layers.has(k)}
+								onChange={(e) => {
+									if (e.target.checked) s.scene.layers.add(k);
+									else s.scene.layers.delete(k);
+									s.scene.camera.dirty = true;
+									redraw((x) => x + 1);
+								}}
+							/>
+							{k}
+						</label>
+					))}
+				</div>
+				<p>
+					Occupancy uses vehicle length as a share of lane length. Labels move
+					to the roadside and thin out at low zoom. Select a vehicle for its
+					path.
+				</p>
 				<p>
 					Scroll to zoom and drag to pan. Scenario, seed and duration changes
 					reset the session for everyone. Press Enter to apply a number.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csv, appendSeries } from "../src/insights/data.ts";
+import { band } from "../src/render/layers.ts";
+import { duration, fmt, csv, appendSeries } from "../src/insights/data.ts";
 import { world, inside, pickLane } from "../src/render/selection.ts";
 import { Camera } from "../src/render/camera.ts";
 import type { Geometry } from "../src/types.ts";
@@ -62,4 +63,13 @@ test("CSV exports precise nested results, event rows, missing values and quotes"
 	assert.ok(text.includes('"summary.peak","0"'));
 	assert.ok(text.includes('"unknown",""'));
 	assert.ok(text.includes('"quoted","a,""b"""'));
+});
+
+test("simulation time, long waits and fixed occupancy bands", () => {
+	assert.equal(duration(120.5), "02:00.5");
+	assert.equal(fmt(431, " s"), "7m 11s");
+	assert.equal(fmt(null), "—");
+	assert.equal(band(0.39), band(0));
+	assert.notEqual(band(0.4), band(0.39));
+	assert.notEqual(band(0.75), band(0.74));
 });

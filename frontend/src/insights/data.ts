@@ -73,7 +73,40 @@ export type Trip = {
 	travel_s: number | null;
 	status: string;
 };
+export type Distribution = {
+	count: number;
+	mean_s: number | null;
+	p95_s: number | null;
+	max_s: number | null;
+};
 export interface Report {
+	equity: {
+		warnings: {
+			start_s: number;
+			vehicle: string | null;
+			approach: string;
+			reason: string;
+		}[];
+		cumulative: Record<string, number>;
+		missed: Record<
+			string,
+			{
+				two: number;
+				three: number;
+				maximum: number;
+				zone: number;
+				upstream: number;
+			}
+		>;
+		pending: Record<
+			string,
+			{ current: number; peak: number; vehicle_s: number }
+		>;
+		residence: Distribution;
+		completed_residence: Distribution;
+		completed_zone: Distribution;
+		insertion: Distribution;
+	};
 	generation: number;
 	controller: string;
 	config: { name: string; seed: number; duration: number };
@@ -131,8 +164,7 @@ export function csv(value: unknown) {
 	visit("", value);
 	return rows.join("\r\n");
 }
-export const fmt = (n: number | null | undefined, unit = "") =>
-	n == null ? "—" : Number(n.toFixed(2)) + unit;
+export { duration, fmt } from "./format.ts";
 export const pretty = (s: string) =>
 	s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 export function exportReport(r: Report, format: "json" | "csv") {

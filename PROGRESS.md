@@ -1,3 +1,15 @@
+# Phase 2.2.3 complete
+
+Phase 2.2.2 passed manual review. Added expanded and split analytics, selectable table columns, chart expansion, compact sidebar records, optional diagnostics and traffic feedback. Added per-vehicle cumulative thresholds, complete missed greens, residence, pending accounting, active warnings and grouped exports. Simulation physics, observation and controller remain unchanged.
+
+Ran the [dashboard checks](docs/dashboard.md) and `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Environment, pip check, 91 pytest cases, 13 Node tests, typecheck, lint and build passed. A regression initially found inconsistent group timestamps. Moving time_s into the shared record calculation restored parity. [Matched seed-42 measurements](docs/metrics.md) retained 259/649/265/309 crossings.
+
+The old polling pattern retrieved full reports every wall second. At the heavy horizon five local construction and compact JSON encoding trials averaged 48.60 ms for 388,096 bytes versus 5.09 ms for 4,232 bytes for Approaches. Unpaced instrumented step loops took 3.42/16.32/6.64/7.38 wall seconds in benchmark order. Host load varied and browser validation overlapped part of this run. Detailed evaluation adds work. These timings do not isolate incremental simulation cost.
+
+Real headless Chrome, Vite, Uvicorn and SUMO on isolated test ports verified both layouts, combined filters, vehicle and lane picks, diagnostic layers, sortable tables, charts, warning view, injection, scheduled surge, pause, refresh, multiple resets, finish and restart. A response held across reset could not overwrite the new generation. All 2,266 CSV paths matched JSON at the paused snapshot. No browser errors. Both 1366 x 768 and 1920 x 1080 fit. At 20x heavy with History open, the simulation advanced 59.5 s in 3.0012 wall seconds with WebGL draws on 177 animation timestamps (59.0/s). Refresh restored 370 samples. During simultaneous 1 s full-report polling and live Approaches reads, 30 comparisons to server time yielded mean/max age 9.75/18.5 versus 2.27/4.5 simulated seconds. This short comparison uses the current server for both paths. Display refresh and long-run multi-client performance remain unmeasured.
+
+A final repeat after formatting timestamps measured 60 simulated seconds in 3.0012 wall seconds and 180 draw timestamps. Mean/max ages were 9.87/20 s for full polling and 2.43/4.5 s for Approaches. Refresh restored 364 samples. Next step is manual review. No Phase 3 changes.
+
 # Phase 2.2.2 complete
 
 Phase 2.2.1 passed manual visual review. Added step-level queue and wait records, fairness excursions, report and incremental series endpoints, map inspection, analytics tables, uPlot charts, demand editing and JSON/CSV exports. Reused the episode counters, occupancy, active observations, trip records, stop monitor and runtime event engine. Fixed time and the controller schema remain unchanged.

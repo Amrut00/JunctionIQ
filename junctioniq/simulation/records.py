@@ -10,6 +10,7 @@ import traci.constants as tc
 if TYPE_CHECKING:
     from .analytics import Analytics, Settings
 
+from .equity import Equity
 from .four_way import SIDES
 
 
@@ -22,6 +23,7 @@ def rollups(lane, turn, kind):
 class Records:
     def __init__(self, dt: float, settings: "Settings"):
         self.dt = dt
+        self.equity = Equity(settings)
         self.settings = settings
         self.peaks = {}
         self.queue_sum = Counter()
@@ -104,6 +106,7 @@ class Records:
                 live.add(key)
                 self.track(key, now, kind="red", threshold_s=self.settings.red_limit_s,
                            approach=side, vehicle=None)
+        self.equity.update(a, signal, self.sides)
         self.previous_green = signal.green
         for key in self.open.keys() - live:
             self.open.pop(key)["end_s"] = now
@@ -130,7 +133,7 @@ class Records:
                        key=lambda v: (v["seconds"], -v["time_s"]), default=None)
 
         whole_lane = "lane" in filters and not {"movement", "type"}.intersection(filters)
-        return dict(peak_queue=peak, peak_at_s=at,
+        return dict(time_s=a.m.time, peak_queue=peak, peak_at_s=at,
                     mean_queue=self.queue_sum[key]*self.dt/a.m.time if a.m.time else None,
                     max_continuous=maximum(self.continuous), max_cumulative=maximum(self.cumulative),
                     arrival_vph=3600*arrivals/elapsed if elapsed else None,
@@ -145,17 +148,26 @@ class Records:
                            utilization_pct=100*(1-rec["unused_s"]/rec["green_s"]) if rec["green_s"] else None)
                 for side, rec in self.sides.items()}
 
-    def report(self, a: "Analytics") -> dict:
+    def view(self, a: "Analytics", dimension: str) -> dict:
+        if dimension != "fairness":
+            return dict(time_s=a.m.time, groups={dimension: a.groups(dimension)})
+        return self.report(a, compact=True)
+
+    def report(self, a: "Analytics", compact=False) -> dict:
         now = a.m.time
-        groups = {dim: a.groups(dim) for dim in ("approach", "lane", "movement", "type")}
+        groups = {dim: a.groups(dim) for dim in (("approach",) if compact else ("approach", "lane", "movement", "type"))}
         allocated = sum(v["green_s"] for v in self.sides.values())
         unused = sum(v["unused_s"] for v in self.sides.values())
         counts = Counter(f"{i['kind']}_{i['threshold_s']:g}" for i in self.incidents)
-        return dict(version="2.2.2", controller="Fixed time", config=a.r.cfg, time_s=now,
-                    step_s=self.dt, summary=a.m.summary(), intersection=a.group(), groups=groups,
+        full = {} if compact else dict(controller="Fixed time", config=a.r.cfg,
+                    summary=a.m.summary(), intersection=a.group(), detection_m=a.r.distance,
+                    halt_mps=a.r.threshold, events=a.r.runtime.log if a.r.runtime else [])
+        return dict(**full, version="2.2.3", time_s=now, step_s=self.dt, groups=groups,
+                    equity=self.equity.brief(a.m) if compact else self.equity.report(a.m),
                     fairness=self.allocation(), disparity_s=a.fairness()["mean_gap_s"],
-                    thresholds=dict(wait_s=self.settings.wait_limits_s, red_s=self.settings.red_limit_s),
+                    thresholds=dict(cumulative_s=self.settings.cumulative_s,
+                                    missed=self.settings.missed_limit, pending=self.settings.pending_limit,
+                                    storage_ratio=self.settings.storage_ratio, wait_s=self.settings.wait_limits_s, red_s=self.settings.red_limit_s),
                     incident_counts=counts,
-                    incidents=[dict(i, duration_s=(i["end_s"] or now)-i["start_s"]) for i in self.incidents],
-                    utilization_pct=100*(1-unused/allocated) if allocated else None,
-                    events=a.r.runtime.log if a.r.runtime else [])
+                    incidents=[dict(i, duration_s=(i["end_s"] or now)-i["start_s"]) for i in (self.incidents[-50:] if compact else self.incidents)],
+                    utilization_pct=100*(1-unused/allocated) if allocated else None)

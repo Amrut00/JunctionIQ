@@ -30,7 +30,7 @@ export function useRead<T>(
 	path: string,
 	live: boolean,
 	refresh: number,
-	delay = 1000,
+	delay = 250,
 ) {
 	const [state, set] = useState<{ path: string; data?: T; error?: string }>({
 		path: "",
@@ -78,7 +78,7 @@ export function useSeries(generation: number, live: boolean, refresh: number) {
 			} catch (e) {
 				if (!ctrl.signal.aborted) fail(String(e));
 			}
-			if (live && !ctrl.signal.aborted) timer = setTimeout(read, 800);
+			if (live && !ctrl.signal.aborted) timer = setTimeout(read, 300);
 		}
 		if (refresh >= 0) read();
 		return () => {

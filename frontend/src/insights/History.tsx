@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { sides } from "../types.ts";
-import { pretty, type PointSample } from "./data.ts";
+import { duration, pretty, type PointSample } from "./data.ts";
 import { useSeries } from "./fetch.ts";
 
 const colors = ["#34eda3", "#62baff", "#ef91be", "#c69fff"];
@@ -26,6 +26,8 @@ function Plot({
 	points: PointSample[];
 	chart: (typeof charts)[number];
 }) {
+	const [large, expand] = useState(false);
+	const height = large ? 370 : 176;
 	const ref = useRef<HTMLDivElement>(null),
 		plot = useRef<uPlot | null>(null);
 	useEffect(() => {
@@ -40,7 +42,7 @@ function Plot({
 		const graph = new uPlot(
 			{
 				width: host.clientWidth,
-				height: 158,
+				height,
 				padding: [10, 12, 0, 0],
 				scales: {
 					x: { time: false },
@@ -52,7 +54,7 @@ function Plot({
 					},
 				},
 				axes: [
-					{ ...axis, size: 26 },
+					{ ...axis, size: 26, label: "Simulation time (s)", labelSize: 20 },
 					{ ...axis, size: 48 },
 				],
 				cursor: { drag: { x: false, y: false } },
@@ -71,7 +73,7 @@ function Plot({
 		);
 		plot.current = graph;
 		const resize = new ResizeObserver(() =>
-			graph.setSize({ width: host.clientWidth, height: 158 }),
+			graph.setSize({ width: host.clientWidth, height }),
 		);
 		resize.observe(host);
 		return () => {
@@ -79,17 +81,27 @@ function Plot({
 			graph.destroy();
 			plot.current = null;
 		};
-	}, [chart]);
+	}, [chart, height]);
 	useEffect(() => {
 		const data = [
 			points.map((p) => p.time_s),
 			...chart.fields.map((k) => points.map((p) => p[k] as number | null)),
 		];
+		if (ref.current)
+			plot.current?.setSize({ width: ref.current.clientWidth, height });
 		plot.current?.setData(data as uPlot.AlignedData);
-	}, [chart, points]);
+	}, [chart, points, height]);
 	return (
 		<>
-			<h3>{chart.title}</h3>
+			<h3>
+				<button
+					type="button"
+					aria-expanded={large}
+					onClick={() => expand(!large)}
+				>
+					{large ? "Collapse" : "Expand"} · {chart.title}
+				</button>
+			</h3>
 			<div className="plot" ref={ref} />
 		</>
 	);
@@ -139,10 +151,10 @@ export const History = memo(function History({
 			</div>
 			<p>
 				{error ||
-					"Simulation seconds " +
-						start +
+					"Simulation time " +
+						duration(start) +
 						" – " +
-						now +
+						duration(now) +
 						" · " +
 						visible.length +
 						" samples"}
