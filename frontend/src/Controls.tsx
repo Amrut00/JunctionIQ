@@ -34,8 +34,9 @@ export function Header({
 			<nav className="flex h-full items-center">
 				<button
 					type="button"
-					aria-pressed={!session.expanded}
+					aria-pressed={session.page === "live" && !session.expanded}
 					onClick={() => {
+						session.setPage("live");
 						session.expand(false);
 						session.scene.workspace?.("hide");
 					}}
@@ -44,18 +45,29 @@ export function Header({
 				</button>
 				<button
 					type="button"
-					aria-pressed={session.expanded}
-					onClick={() => session.expand(true)}
+					aria-pressed={session.page === "live" && session.expanded}
+					onClick={() => {
+						session.setPage("live");
+						session.expand(true);
+					}}
 				>
 					Analytics
 				</button>
-				<button type="button" disabled title="Upcoming">
+				<button
+					type="button"
+					aria-pressed={session.page === "compare"}
+					onClick={() => session.setPage("compare")}
+				>
 					<GitCompare />
-					Compare <small>Soon</small>
+					Compare
 				</button>
-				<button type="button" disabled title="Upcoming">
+				<button
+					type="button"
+					aria-pressed={session.page === "bench"}
+					onClick={() => session.setPage("bench")}
+				>
 					<ChartNoAxesColumn />
-					Benchmarks <small>Soon</small>
+					Benchmarks
 				</button>
 			</nav>
 			<div className="ml-auto flex items-center gap-3 connection">
@@ -128,6 +140,7 @@ export function Controls({ session: s }: { session: Session }) {
 				seed: f.seed,
 				duration: f.duration,
 				network: f.network,
+				controller: f.controller,
 				...change,
 			});
 	}
@@ -150,9 +163,32 @@ export function Controls({ session: s }: { session: Session }) {
 					<ChevronDown />
 				</div>
 			</label>
-			<div className="controller flex items-center">
-				Controller<span>Fixed time</span>
-			</div>
+			<label title="Changing controller starts a fresh paused episode for everyone">
+				Controller
+				<div className="choice">
+					<select
+						aria-label="Controller"
+						title={
+							(options?.controllers.find((c) => c.id === f?.controller)
+								?.description ?? "") +
+							" Changing controller restarts the simulation."
+						}
+						value={f?.controller ?? "native"}
+						onChange={(e) =>
+							init({ controller: e.target.value, network: "extended" })
+						}
+					>
+						{options?.controllers
+							.filter((c) => c.live)
+							.map((c) => (
+								<option title={c.description} key={c.id} value={c.id}>
+									{c.name}
+								</option>
+							))}
+					</select>
+					<ChevronDown />
+				</div>
+			</label>
 			<NumberField
 				name="Seed"
 				initial={f?.seed ?? 42}

@@ -9,6 +9,7 @@ export const api = (
 const ws = import.meta.env.VITE_WS_URL || `${api.replace(/^http/, "ws")}/ws`;
 
 export function useSession() {
+	const [page, setPage] = useState("live");
 	const [expanded, expand] = useState(false);
 	const [scene] = useState(() => new Scene());
 	const [options, setOptions] = useState<Options>();
@@ -98,6 +99,28 @@ export function useSession() {
 	async function send(action: Action, body?: object) {
 		if (!status || busy.current || generation.current !== status.generation)
 			return;
+		if (
+			status.state === "finished" &&
+			["initialize", "reset", "restart"].includes(action)
+		) {
+			if (
+				confirm("Export the completed report before replacing this episode?")
+			) {
+				try {
+					const r = await fetch(
+						`${api}/analytics/report?generation=${status.generation}`,
+					);
+					if (!r.ok) throw Error();
+					const { exportReport } = await import("./insights/data.ts");
+					exportReport(await r.json(), "json");
+				} catch {
+					setError("Could not export the report. Episode preserved.");
+					return;
+				}
+			} else if (!confirm("Replace the completed episode without exporting?"))
+				return;
+			if (generation.current !== status.generation || busy.current) return;
+		}
 		busy.current = true;
 		setPending(true);
 		setError("");
@@ -120,6 +143,8 @@ export function useSession() {
 		}
 	}
 	return {
+		page,
+		setPage,
 		expanded,
 		expand,
 		status,

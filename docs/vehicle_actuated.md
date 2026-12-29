@@ -1,6 +1,6 @@
 # Phase 3.2 · Vehicle actuation at an isolated SUMO junction
 
-The three-second policy reduced mean delay per due vehicle on 10 of 13 profiles compared with native fixed time. Heavy, near-saturation and U-turn-heavy demand got worse. These are development measurements on a synthetic junction. The React dashboard still runs native fixed time.
+The three-second policy reduced mean delay per due vehicle on 10 of 13 profiles compared with native fixed time. Heavy, near-saturation and U-turn-heavy demand got worse. These are development measurements on a synthetic junction. Select Vehicle Actuated in the [dashboard](dashboard.md) to run this policy.
 
 See the [Phase 3.3 comparison](adaptive_controller.md) for a replay of the three main arms against pressure and delay control.
 

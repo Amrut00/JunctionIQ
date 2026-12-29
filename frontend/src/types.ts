@@ -39,6 +39,7 @@ export interface Vehicle {
 }
 export type Color = "green" | "red" | "yellow";
 export interface Status {
+	controller: string;
 	state: "paused" | "running" | "finished" | "stopped" | "error";
 	time_s: number;
 	duration: number;
@@ -53,9 +54,21 @@ export interface Frame extends Status {
 	frame: number;
 	vehicles: Vehicle[];
 	signal: { stage: string; colors: Record<Side, Color>; elapsed_s: number };
-	remaining_s: number;
+	remaining_s: number | null;
+	timing?: {
+		stage: string;
+		mandatory: number;
+		minimum: number;
+		maximum: number;
+		reserved: string | null;
+		evaluation: number | null;
+		competing: boolean;
+		fault: string | null;
+	} | null;
 }
 export interface Analytics {
+	decisions?: Decisions;
+	controller?: string;
 	time_s?: number;
 	peak?: number;
 	maximum?: number;
@@ -97,4 +110,74 @@ export type Action =
 	| "speed"
 	| "initialize"
 	| "restart";
-export type Options = { scenarios: string[]; speeds: number[] };
+export type Options = {
+	controllers: Controller[];
+	scenarios: string[];
+	speeds: number[];
+};
+
+export interface Controller {
+	id: string;
+	name: string;
+	description: string;
+	live: boolean;
+	supervised: boolean;
+	config: Record<string, number>;
+}
+export interface Score {
+	score: number;
+	pressure: number;
+	urgency: number;
+	forecast: number;
+	queue: number;
+	state: string;
+	discharges: number;
+	discharge_vps: number;
+	productive_s: number;
+	saturated: boolean;
+	saturated_s: number;
+	remaining_s: number | null;
+}
+export interface Decision {
+	elapsed_s?: number;
+	id: number;
+	time_s: number;
+	approach?: string;
+	phase: string;
+	stage: string;
+	requested: string | null;
+	applied: string;
+	accepted: boolean | null;
+	explanation: string;
+	override: string | null;
+	fallback?: string;
+	policy?: {
+		explanation: string;
+		scores?: Record<Side, Score>;
+		penalty: number;
+		near: number;
+		passage_s: number | null;
+		gap_s: number;
+		passage_gap_s: number;
+		competing: string[];
+		next_call: string | null;
+	};
+}
+export interface Decisions {
+	latest?: Decision;
+	meaningful?: Decision;
+	policy?: Decision;
+	target: number;
+	counts: Record<string, number>;
+	fault: string | null;
+	services?: Record<
+		Side,
+		{
+			present: boolean;
+			demand_red_s: number;
+			since_service_s: number;
+			remaining_s: number | null;
+			overrides: number;
+		}
+	>;
+}

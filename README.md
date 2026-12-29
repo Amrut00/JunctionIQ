@@ -4,14 +4,14 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 3.3 complete.** Compare the [pressure and delay controller](docs/adaptive_controller.md) with [vehicle actuation](docs/vehicle_actuated.md), supervised cyclic and native fixed time. Both adaptive policies use the [independent safety engine](docs/controller_design.md). The default runner and dashboard retain native fixed time.
+**Phase 3.4 complete.** Select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md) or [Pressure & Delay Adaptive](docs/adaptive_controller.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks reads the verified local Phase 3.3 matrix. Generate that matrix with the second command below if it is missing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace
 .\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
 ```
 
-The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Additional controllers, comparisons, training and video processing remain planned.
+The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks. Training and video processing remain planned.
 
 Use Analytics in the header for the full workspace, or the map shortcut for split view. Check Warnings for active conditions and Settings for optional lane and vehicle overlays. Use Traffic to edit demand or Report to export JSON and CSV. See [metric definitions and the four measured fixed-time runs](docs/metrics.md). Reproduce them from the repository root with `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Restart older backend processes and run `npm.cmd ci` in frontend when upgrading.
 
@@ -45,7 +45,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [JunctionIQ](http://127.0.0.1:5173) and press Play. The simulation starts paused. Changing scenario, seed or duration resets the shared session for all viewers. See [camera controls, metric scope and frontend tests](docs/dashboard.md).
+Open [JunctionIQ](http://127.0.0.1:5173) and press Play. The simulation starts paused. Changing controller, scenario, seed or duration resets the shared session for all viewers. See [camera controls, metric scope and frontend tests](docs/dashboard.md).
 
 For a terminal-only client, open [API docs](http://127.0.0.1:8000/docs) or run the watcher from the repository root. See [controls, event examples, stream protocol and benchmark results](docs/backend.md).
 
@@ -166,7 +166,7 @@ Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.2
 ## Planned architecture
 
 - Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
-- Fixed-time, rule-based and DQN policies will propose actions. A deterministic safety layer will validate transitions before the simulator applies them.
+- Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Learning policies remain future work.
 - A Gymnasium environment will support headless Stable-Baselines3/PyTorch training and reproducible evaluation.
 - FastAPI streams SUMO state over WebSockets to the React dashboard. The simulation worker controls the clock independently of browser rendering.
 

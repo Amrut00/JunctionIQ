@@ -27,18 +27,54 @@ export function Sidebar({
 					<i className={color} />
 					<strong>{stage ? cap(stage.replace("_", " ")) : "—"}</strong>
 					<span className="ml-auto" title="Elapsed / total">
-						{f ? `${used} / ${total} s` : "—"}
+						{f?.timing ? `${used} s elapsed` : f ? `${used} / ${total} s` : "—"}
 					</span>
 				</div>
-				<div className="flex items-center gap-3">
-					<div className="track grow">
-						<div className={color} style={{ width: `${percent}%` }} />
+				{f?.timing ? (
+					<div className="timing">
+						{f.timing.stage === "waiting" ? (
+							"Waiting for junction clearance"
+						) : color === "green" ? (
+							<>
+								<div>
+									{used < f.timing.minimum ? "Minimum lock" : "Minimum met"} ·{" "}
+									{f.timing.minimum} s min · {f.timing.maximum} s competing cap
+								</div>
+								<div>
+									{f.timing.reserved
+										? `Changing to ${f.timing.reserved}`
+										: !f.timing.competing
+											? "Resting · no competition"
+											: used >= f.timing.minimum
+												? "Extending"
+												: "Serving"}{" "}
+									{f.timing.evaluation != null
+										? `· Review at ${f.timing.evaluation} s`
+										: "· Final interval"}
+								</div>
+							</>
+						) : (
+							<>
+								Mandatory {f.timing.mandatory} s left ·{" "}
+								{f.timing.reserved
+									? `Pending ${f.timing.reserved}`
+									: "Release checked"}
+							</>
+						)}
 					</div>
-					<span>{percent}%</span>
-				</div>
-				<small>
-					{f ? `${f.remaining_s} s remaining` : "Waiting for signal"}
-				</small>
+				) : (
+					<>
+						<div className="flex items-center gap-3">
+							<div className="track grow">
+								<div className={color} style={{ width: `${percent}%` }} />
+							</div>
+							<span>{percent}%</span>
+						</div>
+						<small>
+							{f ? `${f.remaining_s} s remaining` : "Waiting for signal"}
+						</small>
+					</>
+				)}
 			</section>
 			<section className="metrics">
 				<h2>

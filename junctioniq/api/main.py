@@ -1,5 +1,10 @@
 """Local REST controls and read-only WebSocket snapshots."""
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import logging
+
+from junctioniq.controllers.registry import REGISTRY
+from .research import Pair, results
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
@@ -27,6 +32,16 @@ class Setup(Body):
     seed: int = Field(default=42, ge=0, lt=2**31)
     duration: float = Field(default=900, ge=.5, le=3600, multiple_of=.5)
     network: Literal["extended", "legacy"] = "extended"
+
+
+class LiveSetup(Setup):
+    controller: str = "native"
+
+
+class Comparison(Setup):
+    network: Literal["extended"] = "extended"
+    a: str
+    b: str
 
 
 class Playback(Body):
@@ -65,6 +80,7 @@ class Demand(Body):
 async def lifespan(app: FastAPI):
     session = app.state.session = Session()
     session.thread.start()
+    app.state.pairs = asyncio.Semaphore(2)
     try:
         # Remain accessible for diagnostics and recovery after a startup failure.
         with suppress(Problem):
@@ -113,7 +129,7 @@ async def health():
 
 @app.get("/scenarios")
 async def scenarios():
-    return dict(scenarios=SCENARIOS, speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
+    return dict(scenarios=SCENARIOS, controllers=[v.public(k) for k, v in REGISTRY.items()], speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
 
 
 @app.get("/simulation/{resource}")
@@ -122,7 +138,7 @@ async def simulation(resource: Literal["status", "config", "events"]):
 
 
 @app.post("/simulation/initialize")
-async def initialize(generation: Generation, body: Setup):
+async def initialize(generation: Generation, body: LiveSetup):
     return await dispatch("initialize", generation=generation, **body.model_dump())
 
 
@@ -174,6 +190,21 @@ async def series(generation: Generation, after: Annotated[float, Query(ge=0, le=
     return await dispatch("series", generation=generation, after=after)
 
 
+@app.get("/analytics/decisions")
+async def decisions(generation: Generation, kind: Literal[
+        "all", "changes", "extensions", "fairness", "safety", "sensor"] = "all",
+        before: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 30):
+    return await dispatch("decisions", generation=generation, kind=kind, before=before, limit=limit)
+
+
+@app.get("/benchmarks")
+def benchmarks():
+    try:
+        return results()
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        return dict(rows=[], error="Full matched results unavailable or invalid.")
+
+
 @app.get("/analytics/{resource}")
 async def metrics(resource: Literal["summary", "history"]):
     return await dispatch(resource)
@@ -219,3 +250,40 @@ async def live(socket: WebSocket):
         sender.cancel()
         receiver.cancel()
         await asyncio.gather(sender, receiver, return_exceptions=True)
+
+
+@app.websocket("/compare")
+async def compare(socket: WebSocket):
+    if socket.headers.get("origin") not in (None, *ORIGINS) or app.state.pairs.locked():
+        await socket.close(code=1008)
+        return
+    async with app.state.pairs:
+        await socket.accept()
+        pair = Pair()
+        worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="matched")
+        submit = asyncio.get_running_loop().run_in_executor
+        try:
+            args = Comparison.model_validate(await asyncio.wait_for(socket.receive_json(), 15))
+            frame = await submit(worker, pair.start, args.scenario, args.seed, args.duration, args.a, args.b)
+            while True:
+                await asyncio.wait_for(socket.send_text(frame), 5)
+                if (pair.seq-1)*.5 >= args.duration:
+                    await socket.close()
+                    return
+                if await asyncio.wait_for(socket.receive_text(), 600) != "step":
+                    raise ValueError("Expected step")
+                frame = await submit(worker, pair.snapshot)
+        except (WebSocketDisconnect, OSError):
+            pass
+        except (TimeoutError, ValueError):
+            with suppress(RuntimeError, OSError):
+                await socket.close(code=1008, reason="Invalid comparison or idle timeout")
+        except Exception:
+            logging.exception("Comparison failed")
+            with suppress(RuntimeError, OSError):
+                await socket.close(code=1011, reason="Comparison failed")
+        finally:
+            try:
+                await asyncio.shield(submit(worker, pair.close))
+            finally:
+                worker.shutdown(wait=False)

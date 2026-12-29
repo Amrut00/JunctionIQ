@@ -1,0 +1,299 @@
+.timing {
+	font-size: 0.78rem;
+	color: #beccdc;
+	line-height: 1.45;
+}
+.toolbar {
+	gap: 1vw;
+	padding-inline: 1vw;
+	font-size: 0.88rem;
+}
+.toolbar select[aria-label="Controller"] {
+	width: 15rem;
+}
+.toolbar select[aria-label="Scenario"] {
+	width: 12.7rem;
+}
+.toolbar label {
+	gap: 0.4rem;
+}
+.toolbar input {
+	width: 4.3rem;
+}
+.decisionOpen {
+	position: absolute;
+	top: 0.75rem;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 0.4rem 0.8rem;
+	background: #0c131ef5;
+	border: 1px solid #63717e;
+	border-radius: 0.45rem;
+	font-size: 0.85rem;
+}
+.decisionOpen svg {
+	color: var(--green);
+}
+.lab {
+	font-size: 0.86rem;
+}
+.lab .line {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+}
+.lab button,
+.lab input,
+.lab select {
+	background: #1b2531;
+	border: 1px solid #526172;
+	padding: 0.43rem 0.65rem;
+	border-radius: 0.4rem;
+	color: #edf3fa;
+	font-weight: 550;
+}
+.lab button:hover,
+.lab button[aria-pressed="true"],
+.decisionOpen:hover {
+	border-color: var(--green);
+	color: var(--green);
+}
+.lab .accent {
+	background: var(--green);
+	color: #0c1720;
+	border-color: transparent;
+	min-width: 6rem;
+}
+.lab .accent:hover {
+	color: black;
+}
+.lab h2 {
+	font-size: 1.18rem;
+}
+.lab h3 {
+	font-weight: 660;
+}
+.lab p {
+	line-height: 1.5;
+	color: #d5deeb;
+}
+.lab small {
+	font-size: 0.79rem;
+	color: #aebfd4;
+}
+.lab em,
+.loss {
+	color: #ff9b84;
+	font-style: normal;
+	margin-left: 0.25rem;
+}
+.lab table {
+	font-size: 0.82rem;
+	width: 100%;
+	border-collapse: collapse;
+	white-space: nowrap;
+}
+.lab th,
+.lab td {
+	text-align: right;
+	border-bottom: 1px solid #344050;
+	padding: 0.46rem 0.45rem;
+}
+.lab th {
+	font-size: 0.74rem;
+	color: #b9c6da;
+	font-weight: 550;
+}
+.lab td:first-child,
+.lab th:first-child {
+	text-align: left;
+}
+.lab tr:hover {
+	background: #223041;
+}
+.lab .meter {
+	height: 0.32rem;
+	background: #354151;
+	margin-top: 0.22rem;
+	border-radius: 0.4rem;
+	overflow: hidden;
+}
+.meter > div {
+	height: 100%;
+	background: var(--green);
+}
+.diagnostics {
+	position: absolute;
+	top: 3.7rem;
+	left: 1rem;
+	bottom: 1rem;
+	width: min(39rem, calc(100% - 2rem));
+	overflow: auto;
+	display: block;
+	background: #111923fa;
+	z-index: 3;
+	box-shadow: 0 10px 40px #0006;
+}
+.diagnostics > * {
+	margin-bottom: 0.8rem;
+}
+.diagnostics article {
+	background: #1b2634;
+	border-left: 3px solid var(--green);
+	padding: 0.65rem 0.85rem;
+	border-radius: 0.35rem;
+}
+.diagnostics article p,
+.diagnostics details p {
+	margin: 0.32rem 0;
+}
+.diagnostics summary {
+	color: var(--green);
+}
+.research {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	padding: var(--gap);
+	gap: 0.75rem;
+	background: #0c1118;
+}
+.research > *,
+.research section {
+	flex-shrink: 0;
+}
+.research .setup {
+	gap: 1vw;
+}
+.setup input {
+	width: 4.6rem;
+}
+.research .setup select {
+	max-width: 15rem;
+}
+.research .pair {
+	flex: 1 0 52vh;
+	display: flex;
+	gap: var(--gap);
+	min-height: 24rem;
+}
+.arm {
+	flex: 1;
+	min-width: 0;
+	gap: 0.65rem;
+	padding: 0.72rem;
+}
+.arm .map {
+	flex: 1;
+	height: auto;
+	min-height: 13rem;
+}
+.arm .values {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	text-align: center;
+}
+.values strong {
+	display: block;
+	font-size: 1.28rem;
+}
+.values > div + div {
+	border-left: 1px solid var(--line);
+}
+.arm .why {
+	font-size: 0.8rem;
+	line-height: 1.45;
+	min-height: 3.1rem;
+	background: #101720;
+	padding: 0.55rem;
+	border-radius: 0.4rem;
+}
+.compstats,
+.bench section {
+	gap: 0.8rem;
+	overflow: auto;
+	min-height: auto;
+}
+.compstats .charts {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: center;
+	gap: 2rem;
+}
+.spark svg {
+	width: 100%;
+	height: 5.2rem;
+	background: repeating-linear-gradient(
+		0deg,
+		#273340 0 1px,
+		transparent 1px 25%
+	);
+}
+.lab.bench table td {
+	padding: 0.43rem 0.6rem;
+}
+.lab.bench table td:last-child {
+	width: 24%;
+}
+@media (max-width: 1250px) {
+	.toolbar,
+	.toolbar .actions {
+		flex-wrap: wrap;
+		height: auto;
+		padding-block: 0.3rem;
+	}
+	.research .setup {
+		gap: 0.5rem;
+	}
+}
+@media (max-width: 940px) {
+	.research .pair {
+		flex-direction: column;
+		flex-basis: auto;
+	}
+	.arm .map {
+		min-height: 42vh;
+	}
+	.research {
+		overflow: visible;
+	}
+	.decisionOpen {
+		top: 3.5rem;
+		left: 1rem;
+		transform: none;
+	}
+	.diagnostics {
+		top: 6.6rem;
+	}
+}
+@media (max-width: 760px) {
+	header {
+		height: auto;
+		flex-wrap: wrap;
+		padding-block: 0.5rem;
+	}
+	header nav {
+		display: flex;
+		order: 5;
+		width: 100%;
+		font-size: 0.85rem;
+		justify-content: space-around;
+		height: 2.2rem;
+	}
+	.lab .line {
+		gap: 0.4rem;
+	}
+	.compstats .charts {
+		display: block;
+	}
+	.bench section,
+	.compstats {
+		display: block;
+	}
+	.lab table {
+		margin-block: 0.5rem;
+	}
+}

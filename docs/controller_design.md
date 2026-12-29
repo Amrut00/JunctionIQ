@@ -2,7 +2,7 @@
 
 ## Entry points and ownership
 
-The production API, dashboard and default Runner still use the native static program. Its initial north green, phase order, durations and link definitions are untouched. It is the comparison arm and bypasses the experimental supervisor. [Vehicle actuation](vehicle_actuated.md) and [pressure and delay](adaptive_controller.md) are offline experiments only.
+The production API, dashboard and Runner default to the native static program. Its initial north green, phase order, durations and link definitions are untouched. It is the comparison arm and bypasses the experimental supervisor. [Vehicle actuation](vehicle_actuated.md) and [pressure and delay](adaptive_controller.md) can be selected in the [local simulation dashboard](dashboard.md). Each controller change starts a fresh generation.
 
 For controlled tests the owner constructs an extended Runner with a **factory** returning a fresh policy on each launch, reset or scenario change. It must implement the Controller protocol. Only the runner and its private simulation adapter use TraCI. The synchronous policy receives a copy of a public Observation. The policy cannot authorize a transition. This interface assumes trusted, terminating Python code. It does not sandbox hostile plugins or interrupt a hung function.
 

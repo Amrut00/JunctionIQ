@@ -1,0 +1,50 @@
+"""Public controller catalog. Only registered factories cross the runner boundary."""
+from dataclasses import asdict, dataclass
+from typing import Callable
+
+from junctioniq.controllers import Action, Controller
+from junctioniq.controllers.actuated import VehicleActuated, successors
+from junctioniq.controllers.adaptive import Adaptive, AdaptiveConfig
+from junctioniq.safety import Timing
+
+
+class Cyclic:
+    name = "Supervised cyclic"
+
+    def decide(self, observation):
+        s = observation.signal
+        if s.green and s.green_s >= 20:
+            for other in successors(s.green):
+                if observation.approaches[other].vehicles:
+                    return Action.request(other)
+        return Action.HOLD
+
+
+@dataclass(frozen=True)
+class Entry:
+    name: str
+    description: str
+    category: str
+    factory: Callable[[], Controller] | None
+    config: dict
+    diagnostics: tuple[str, ...]
+    live: bool = True
+
+    def public(self, key):
+        supervised = self.factory is not None
+        return dict(id=key, name=self.name, description=self.description, category=self.category,
+                    networks=["extended"] if supervised else ["extended", "legacy"],
+                    supervised=supervised, timing=asdict(Timing()) if supervised else None,
+                    config=self.config, diagnostics=self.diagnostics, live=self.live)
+
+
+REGISTRY = {
+    "native": Entry("Fixed Time", "Scheduled green phases in clockwise order.", "scheduled",
+                    None, dict(green=20, yellow=3, all_red=6), ("schedule",)),
+    "actuated": Entry("Vehicle Actuated", "Extend on presence and switch after a passage gap.",
+                      "responsive", VehicleActuated, dict(gap_s=3), ("gap", "presence", "service")),
+    "adaptive": Entry("Pressure & Delay Adaptive", "Balance queue pressure, waiting and arrivals.",
+                      "responsive", Adaptive, asdict(AdaptiveConfig()), ("scores", "flow", "service")),
+    "cyclic": Entry("Supervised Cyclic", "Skip empty directions after 20 seconds of green.",
+                    "research", Cyclic, dict(green=20), ("service",), False),
+}

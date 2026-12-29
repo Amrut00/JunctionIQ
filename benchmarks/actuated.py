@@ -10,8 +10,8 @@ from statistics import fmean
 import xml.etree.ElementTree as ET
 
 from junctioniq.common.observations import DIRECTIONS
-from junctioniq.controllers import Action
-from junctioniq.controllers.actuated import VehicleActuated, successors
+from junctioniq.controllers.registry import Cyclic
+from junctioniq.controllers.actuated import VehicleActuated
 from junctioniq.simulation.actuated import PROFILES, profile
 from junctioniq.simulation.controlled import clearance
 from junctioniq.simulation.runner import Runner
@@ -19,18 +19,6 @@ from junctioniq.simulation.runner import Runner
 BASELINE = dict(balanced=259, heavy=649, directional_imbalance=265, uturn_heavy=309)
 SENSITIVITY = ("low", "balanced", "heavy", "directional_imbalance")
 KEYS = ("scenario", "seed", "controller", "side", "demand_sha256")
-
-
-class Cyclic:
-    name = "Supervised cyclic"
-
-    def decide(self, observation):
-        s = observation.signal
-        if s.green and s.green_s >= 20:
-            for other in successors(s.green):
-                if observation.approaches[other].vehicles:
-                    return Action.request(other)
-        return Action.HOLD
 
 
 class Trace:
@@ -119,7 +107,7 @@ class Trace:
             result.update(changes=m.changes, collisions=m.collisions, teleports=m.teleports,
                           uncleared=self.uncleared, policy_us=e.policy_ns/1000/e.counts["calls"]
                           if e and e.counts["calls"] else None,
-                          engine_us=e.processing_ns/1000/e.counts["ticks"] if e else None)
+                          engine_us=e.processing_ns/1000/e.counts["ticks"] if e and e.counts["ticks"] else None)
         return result
 
 

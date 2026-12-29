@@ -13,6 +13,11 @@ import { Header, Controls } from "./Controls.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { useSession, type Session } from "./useSession.ts";
 import "./style.css";
+import "./research.css";
+const Diagnostics = lazy(() =>
+	import("./Diagnostics.tsx").then((m) => ({ default: m.Diagnostics })),
+);
+const Research = lazy(() => import("./Research.tsx"));
 import { layers } from "./render/layers.ts";
 const Workspace = lazy(() =>
 	import("./insights/Workspace.tsx").then((m) => ({ default: m.Workspace })),
@@ -86,6 +91,11 @@ function MapView({ session: s, hide }: { session: Session; hide: boolean }) {
 			<Suspense fallback={null}>
 				<Workspace key={s.status?.generation ?? 0} s={s} />
 			</Suspense>
+			{f && !s.expanded && (
+				<Suspense fallback={null}>
+					<Diagnostics key={f.generation} s={s} f={f} />
+				</Suspense>
+			)}
 			<div className="camera">
 				{(
 					[
@@ -129,16 +139,24 @@ function Dashboard() {
 	return (
 		<>
 			<Header session={s} settings={() => dialog.current?.showModal()} />
-			<Controls session={s} key={s.status?.generation ?? 0} />
-			<main>
-				<MapView session={s} hide={hide} />
-				<Sidebar
-					inspect={(approach) => s.scene.onSelect?.({ approach })}
-					warnings={() => s.scene.workspace?.("Warnings")}
-					f={s.frame}
-					stats={s.stats}
-				/>
-			</main>
+			{s.page === "live" ? (
+				<>
+					<Controls session={s} key={s.status?.generation ?? 0} />
+					<main>
+						<MapView session={s} hide={hide} />
+						<Sidebar
+							inspect={(approach) => s.scene.onSelect?.({ approach })}
+							warnings={() => s.scene.workspace?.("Warnings")}
+							f={s.frame}
+							stats={s.stats}
+						/>
+					</main>
+				</>
+			) : (
+				<Suspense fallback={<p>Loading workspace…</p>}>
+					<Research s={s} />
+				</Suspense>
+			)}
 			{s.error && (
 				<div className="alert" role="alert">
 					{s.error}
@@ -193,7 +211,13 @@ function Dashboard() {
 					Scroll to zoom and drag to pan. Scenario, seed and duration changes
 					reset the session for everyone. Press Enter to apply a number.
 				</p>
-				<p>Fixed time · {s.status?.network ?? "—"} network · 0.5 s steps</p>
+				<p>
+					{
+						s.options?.controllers.find((c) => c.id === s.status?.controller)
+							?.name
+					}{" "}
+					· {s.status?.network ?? "—"} network · 0.5 s steps
+				</p>
 			</dialog>
 		</>
 	);

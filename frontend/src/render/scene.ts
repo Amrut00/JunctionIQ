@@ -4,7 +4,6 @@ import { routes, Timeline } from "../motion.ts";
 import { Camera } from "./camera.ts";
 import { Signals } from "./signals.ts";
 import { Fleet } from "./vehicles.ts";
-import { scenery } from "./roads.ts";
 
 import type { Picked } from "../insights/data.ts";
 import { world as toWorld, inside, pickLane } from "./selection.ts";
@@ -34,6 +33,8 @@ export class Scene {
 		this.frame = undefined;
 	}
 	async mount(host: HTMLDivElement) {
+		const { scenery } = await import("./roads.ts");
+		this.frame = undefined;
 		const app = new Application();
 		const resolution = Math.min(devicePixelRatio, 2);
 		await app.init({

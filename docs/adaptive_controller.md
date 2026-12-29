@@ -1,6 +1,6 @@
 # Phase 3.3 · Pressure and delay at an isolated junction
 
-[Adaptive](../junctioniq/controllers/adaptive.py) is an offline, deterministic, pressure-inspired heuristic. It compares occupied approaches even when every approach has continuous traffic. The default runner and dashboard still use native fixed time.
+[Adaptive](../junctioniq/controllers/adaptive.py) is an offline, deterministic, pressure-inspired heuristic. It compares occupied approaches even when every approach has continuous traffic. The runner and [dashboard](dashboard.md) default to native fixed time. Choose Pressure & Delay Adaptive to inspect this policy live.
 
 ## Reproduce
 

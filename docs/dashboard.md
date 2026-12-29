@@ -1,4 +1,4 @@
-# Live dashboard · Phase 2.2.3
+# Live dashboard · Phase 3.4
 
 Use two PowerShell terminals at the repository root. The [Windows setup](../README.md) supplies the project virtual environment and SUMO 1.29.0. Development used Node 26.1.0 and npm 11.14.1. Use the committed lockfile. No additional image or font service is needed.
 
@@ -29,7 +29,48 @@ The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.
 2. Choose Heavy or U-turn heavy. Changing the scenario, seed or duration initializes a fresh paused generation for **all clients**. Apply a number with Enter or by leaving its field. Reset preserves the current configuration. Restart after the horizon starts a new run.
 3. Scroll to zoom at the pointer, drag to pan, or use the camera buttons. Reset camera restores the close junction view. Fit network includes the full approach lengths. Fullscreen expands the map. Use Escape to return. Settings toggles the north marker.
 4. Open another tab and step from either client. Refresh to rejoin the live session. Stop the backend to verify that the scene clears and the client retries. Restart the backend to receive the new generation. Failed WebSocket connection attempts can appear in the browser console while offline.
-5. Controller is fixed time. Compare and Benchmarks are marked upcoming. Expand Metric definitions to review the sidebar scope.
+5. Switch from Fixed Time to Vehicle Actuated or Pressure & Delay Adaptive. Each change starts a fresh paused extended-network generation for all viewers, retaining scenario, seed, duration and playback speed. At completion, accept the export prompt to download JSON before replacement. Declining offers a second confirmation to discard. Use Report for CSV.
+
+## Controller decisions
+
+Fixed Time shows the scheduled indication, elapsed time and actual countdown. For a supervised green, read the minimum lock, competing cap and next review. The 45 s cap applies under competition. A resting green can last longer. A pending transition can appear on the final step of the old signal. Yellow and all-red show mandatory time, with a separate message while rear clearance is unverified.
+
+Open **Controller decisions** on the map. The timestamp on a proposal can differ from the live clock. Compare the request, acceptance, applied action and stage change. An accepted request starts yellow. Release of the next green requires a separate clearance check. The fixed program shows scheduled phases only.
+
+- **Vehicle Actuated** shows the most recent green evaluation, stop-line presence, passage timestamp, gap and threshold, competing directions and next cyclic call.
+- **Pressure & Delay Adaptive** shows all four priorities with served and proposed labels. Expand Calculation to inspect weighted pressure, urgency and forecast, discharge and saturation. These are detector-zone scores, not probabilities. The 100 m sensor can miss upstream backlog. Sidebar queue totals include full incoming lanes.
+- **Supervision** shows service clocks, observed calls, overrides and sensor fallbacks. Tight means at most 28 s of the 90 s approach target remains, enough for one minimum green plus two normal transitions at the boundary. It is a warning, not an individual crossing deadline. Faults stop the live worker and surface an error. Reset to recover.
+- **History** opens a stable newest-first page. Use Latest to resample, Older decisions to page, and Export JSON to download the filter across the retained 4,096-event window. Pausing freezes the export population.
+
+## Compare
+
+This tab starts two independent local SUMO simulations from identical route bytes. The live session continues separately. Choose A and B, including the optional supervised cyclic reference. Changing a dropdown starts a new pair. Apply commits numeric fields. The hash label identifies the shared demand. Play, pause, step, speed and reset operate on the pair. Drag and scroll independently, or select Link cameras. Fit both displays the full approaches. Maximize either view for inspection.
+
+**Compare metrics** opens the queue or crossing trend for the most recent 120 simulated seconds, plus a table of current totals or one selected direction. Changes are B minus A and 100 times that difference divided by A. Blank percentages indicate zero or missing references. Arrows show preferred direction. Counts of improved and regressed metrics do not establish an overall winner. Export JSON or CSV for the current timestamp and all directions. At completion the summary opens automatically. Leaving Compare or refreshing releases both runs. The shared session is unaffected.
+
+## Benchmarks
+
+Run the full development matrix from the project root when results are missing or invalid.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
+```
+
+Reopen Benchmarks. The [backend](backend.md) checks the local metrics CSV against all 13 profiles. Filter by comparison controller, scenario, direction and measurement. Each value averages seeds 42 and 123, each run lasting 900 s. Percentages compare the two means. The safety footer sums the selected profiles' seed means. Results are preliminary. See [limitations and ablations](adaptive_controller.md). A single-scenario benchmark overwrites the local matrix and makes this tab unavailable until the full command is rerun.
+
+## Phase 3.4 browser measurements
+
+Headless Chrome with WebGL, 1366×768, simulated playback set to 20×. Three-second samples counted distinct animation timestamps containing WebGL draws per map. Heap is the Chrome page's JavaScript heap after garbage collection. It excludes graphics allocations, SUMO and Python. These short samples cannot establish long-term memory stability or sustained display throughput.
+
+| Run | Draw frames/s per map | JS heap MiB |
+| --- | ---: | ---: |
+| Balanced adaptive | 59.5 | 14.5 |
+| Heavy adaptive | 59.0 | 15.1 |
+| Balanced fixed vs adaptive | 60.0 / 60.3 | 14.0 |
+| Same pair with analytics | 56.1 / 56.1 | 14.9 |
+| After four pair resets, analytics open | 59.6 / 59.6 | 15.6 |
+
+The browser run covered all three controllers across balanced, heavy, directional imbalance, near saturation, U-turn heavy and isolated demand. It checked the displayed explanations against analytics, refreshed the live connection, exercised paired stepping, camera linking, maximize, fit, exports, filters, completion and reset, then returned at 1920×1080. No browser console errors were recorded. A completed adaptive report survived export before replacement. The comparison JSON and CSV agreed across 667 fields.
 
 ## Verify the analytics workspace
 
@@ -42,7 +83,7 @@ After upgrading, restart the backend and reinstall frontend dependencies with th
 5. Open Traffic. Select an approach, set a rate, inject 10 or 25, stop and resume arrivals. Check that other approaches keep moving. Leave the timestamp blank for immediate requests or schedule a double-rate 60 s surge at a future half-second boundary inside the horizon. Check the confirmation, event history and final status. A past timestamp should fail. Pending injections must wait for safe insertion.
 6. Pause and open Report. Download JSON and CSV and compare summary.crossed, intersection.stops and the event list. CSV uses path,value rows with dotted keys, zero-based array indices and blank nulls. Exports use the displayed snapshot. Let the run finish and refresh to confirm retention. Export before resetting. Reset should clear events, records, selection and charts for all tabs.
 
-See [populations and measurement limits](metrics.md). Only the fixed-time policy runs. Traffic controls change demand only.
+See [populations and measurement limits](metrics.md). Traffic controls change demand only and apply to all three live controllers.
 
 ## Phase 2.2.3 review
 
@@ -56,7 +97,7 @@ See [populations and measurement limits](metrics.md). Only the fixed-time policy
 
 The frontend uses [protocol 2.1](backend.md). It obtains presets and speeds from GET /scenarios on connection. Controls submit POST requests with the current generation. The stream remains authoritative. Duplicate sequence numbers and earlier generations are ignored. A fresh cursor on reconnect allows a restarted server to begin at generation 1. Retries start at 500 ms and back off to 10 seconds. The dashboard never generates traffic or starts SUMO.
 
-The static canvas combines the SUMO junction polygon, road boundary endpoints, lane polylines, permitted movement arrows and stop segments. It redraws on scene, camera or size changes. Roof, foliage and asphalt textures are procedural. PixiJS displays pooled vehicle sprites and signals over this layer, using WebGL with Canvas fallback. The device pixel ratio is capped at 2. The four fixed-time approach signals use controlled origins and outside stop-segment endpoints.
+The static canvas combines the SUMO junction polygon, road boundary endpoints, lane polylines, permitted movement arrows and stop segments. It redraws on scene, camera or size changes. Roof, foliage and asphalt textures are procedural. PixiJS displays pooled vehicle sprites and signals over this layer, using WebGL with Canvas fallback. The device pixel ratio is capped at 2. The four approach signals use controlled origins and outside stop-segment endpoints.
 
 SUMO reports the front bumper in metres east and north, with clockwise degrees from north. Sprites use top-centre anchors and inverted world Y. A buffer of up to six snapshots interpolates approximately one step behind received time, using the playback speed and a smoothed arrival clock. Curves use distances along the route's incoming, internal and outgoing lane shapes. Headings follow the shortest angular distance. Motion stops at the latest known pose. Pausing or changing generation clears interpolation. A large frame gap can cause a visible jump. The displayed signal uses the same source frame as the animation. The remaining time and progress use reported phase timing.
 

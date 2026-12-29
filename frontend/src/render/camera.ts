@@ -1,6 +1,15 @@
 import type { Geometry } from "../types.ts";
 export type ViewAction = "in" | "out" | "reset" | "fit";
 export class Camera {
+	peer?: Camera;
+	sync() {
+		const other = this.peer;
+		if (!other || !this.w || !other.w) return;
+		other.scale = (this.scale * other.home) / this.home;
+		other.x = other.w / 2 + ((this.x - this.w / 2) * other.scale) / this.scale;
+		other.y = other.h / 2 + ((this.y - this.h / 2) * other.scale) / this.scale;
+		other.dirty = true;
+	}
 	x = 0;
 	y = 0;
 	scale = 1;
@@ -49,6 +58,7 @@ export class Camera {
 			(e) => {
 				e.preventDefault();
 				this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
+				this.sync();
 			},
 			{ ...opt, passive: false },
 		);
@@ -63,6 +73,7 @@ export class Camera {
 				if (el.hasPointerCapture(e.pointerId)) {
 					this.x += e.movementX;
 					this.y += e.movementY;
+					this.sync();
 					this.dirty = true;
 				}
 			},

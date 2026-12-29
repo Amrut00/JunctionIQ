@@ -22,7 +22,7 @@ In another terminal, try the following sequence. The generation returned by init
 $base = 'http://127.0.0.1:8000'
 Invoke-RestMethod "$base/health"
 $g = (Invoke-RestMethod "$base/simulation/status").generation
-$setup = '{"scenario":"heavy","seed":42,"duration":180,"network":"extended"}'
+$setup = '{"scenario":"heavy","seed":42,"duration":180,"network":"extended","controller":"adaptive"}'
 $s = Invoke-RestMethod "$base/simulation/initialize?generation=$g" -Method Post -ContentType application/json -Body $setup
 $g = $s.generation
 Invoke-RestMethod "$base/simulation/step?generation=$g" -Method Post
@@ -39,9 +39,21 @@ Invoke-RestMethod "$base/simulation/events"
 Invoke-RestMethod "$base/simulation/stop?generation=$g" -Method Post
 ```
 
-## Phase 3.1 boundary
+## Controller selection and execution
 
-The production session retains the native program and its fixed countdown. The [controlled runner](controller_design.md) is available only to offline Python experiments. No controller selection, proposal endpoint or clearance data was added to the live protocol.
+GET /scenarios returns controller IDs, names, categories, descriptions, supported networks, default parameters, diagnostic fields, live availability and supervisor timing. Choose `native` (default), `actuated` or `adaptive` in POST /simulation/initialize. The research-only `cyclic` ID is accepted for comparison. The server rejects unknown IDs and controlled legacy requests before replacing the current runner. Each accepted change creates a fresh generation and retains playback speed. The browser resubmits the scenario, seed and horizon. No endpoint accepts raw actions or changes policy weights.
+
+Status, configuration, static packets, frames and analytics identify the controller. Full reports include `controller_id` and the existing human-readable controller name. Supervised reports include the control ledger. The 2.1 envelope retains its kind, generation, monotone seq and time_s. Reconnecting gets a fresh cursor. A latest-only frame mailbox can skip visual samples. The worker records decisions on every simulated step before publishing.
+
+- Native frames use remaining_s from SUMO. Controlled frames set it to null. signal describes the step just executed. timing contains mandatory seconds left in that indication, the minimum and competing maximum, next evaluation if within the horizon, competing demand, reserved direction and the supervisor stage at the boundary. A reservation can precede the next displayed indication. Waiting means clearance has been extended.
+- Analytics includes decisions.latest, meaningful and, when available, the last green policy record, counters and service history. Full logs travel only on request. GET /analytics/decisions?generation=G returns newest records first. Use kind=all, extensions, changes, safety, fairness or sensor. The exclusive before cursor takes the last returned id. Limit defaults to 30 with a maximum of 100. Records are bounded to 4,096 per generation. A stale generation returns 409.
+- GET /benchmarks reads outputs/adaptive/metrics.csv, validates finite measurements, required columns, unique profile/seed/arm/side coverage, 900 s totals and hashes against regenerated demand. It returns equal-seed means for the four primary controllers. Incomplete or invalid results yield an empty rows array and regeneration guidance in the UI. This checks consistency, not provenance of arbitrary edited values.
+
+## Matched comparison protocol
+
+Open a separate WebSocket at ws://127.0.0.1:8000/compare. Send one JSON setup within 15 s, for example `{"scenario":"heavy","seed":42,"duration":900,"a":"native","b":"adaptive"}`. The connection is the comparison lifetime. The initial seq 0 response includes geometry, SHA-256 hash and both arms at time zero. Each text message `step` returns one paired packet after both clocks advance 0.5 s. Each arm includes its own vehicles, signal, metrics by direction and junction, and latest execution. The browser checks both timestamps and sequence before drawing. Only one step is outstanding. Speed and pause control request pacing. No steps are skipped to catch up.
+
+One dedicated thread per pair owns two headless SUMO processes with distinct TraCI connections and temporary directories. Both parse the same pre-generated route bytes with identical seed, network and duration. The server checks both hashes and uses the Phase 3.2 Trace definitions. There are no live traffic edits in Compare. A maximum of two pairs can coexist alongside the shared live session. End of horizon, disconnect, ten minutes idle, failure or cancellation closes the pair. Reset opens a new connection. A paused or completed pair is local to the tab and cannot be resumed after a refresh.
 
 ## Ownership and controls
 
@@ -54,10 +66,10 @@ Open [interactive API docs](http://127.0.0.1:8000/docs) while running. All POST 
 |Method and path|Meaning|
 |---|---|
 |GET /health|Worker liveness. Check simulation status separately for SUMO errors.|
-|GET /scenarios|Presets, variants, speeds and step length|
+|GET /scenarios|Controller registry, presets, variants, speeds and step length|
 |GET /simulation/status|Generation, state, time_s, speed, scenario, seed, duration, network and error|
 |GET /simulation/config|Resolved initial configuration|
-|POST /simulation/initialize|Replace session and pause. JSON accepts scenario, seed (0 to 2147483647), duration (0.5 to 3600 s on the grid), network (extended or legacy). Omitted fields take startup defaults. Use this endpoint to change seed or scenario. U-turn stress requires extended.|
+|POST /simulation/initialize|Replace session and pause. JSON accepts scenario, seed (0 to 2147483647), duration (0.5 to 3600 s on the grid), network (extended or legacy) and controller. Omitted fields take startup defaults. Use this endpoint to change seed or scenario. U-turn stress requires extended.|
 |POST /simulation/start or /simulation/resume|Run from current paused time|
 |POST /simulation/pause or /simulation/step|Pause or advance one paused step|
 |POST /simulation/reset or /simulation/restart|Recreate the configured session paused or running respectively. Clears live edits and history. These and initialize increment generation and retain playback speed.|
@@ -86,7 +98,7 @@ Use north, east, south or west. Omit time_s for the current simulation boundary.
 
 Rate is absolute vehicles/hour, 0–6000 per approach including composed effects. Injection accepts 1–100 vehicles. Surge multiplier is greater than 1 and at most 10. Overlapping surges multiply. Pause suspends rate-based arrivals until resume or another rate setting. Resume restores the underlying rate and any still-active surges. Explicit injections remain independent. The API limits each generation to 100 events.
 
-Events are sorted by simulated time with acceptance order breaking ties. Earlier edits rebuild the seeded future plan in sorted order. Active and pending departures remain intact. Save GET /simulation/events and GET /simulation/config before resetting. Replay with `Runner(scenario=config, runtime=True, events=log)`. See [demand and analytics definitions](extended.md).
+Events are sorted by simulated time with acceptance order breaking ties. Earlier edits rebuild the seeded future plan in sorted order. Active and pending departures remain intact. Save GET /simulation/events and GET /simulation/config before resetting. For replay, remove controller from the config dictionary and pass the corresponding registry factory to Runner with runtime=True and events=log. For isolated demand also supply the routes from junctioniq.simulation.actuated.profile so the seven scheduled west calls at 900 s are included. See [demand and analytics definitions](extended.md).
 
 ## Read-only WebSocket protocol
 
@@ -100,7 +112,7 @@ Connect to `ws://127.0.0.1:8000/ws`. The server sends UTF-8 JSON text. The clien
 
 - **static** includes config, geometry and signals once upon connection or generation change. Geometry schema 1.4 contains lane and junction shapes, road boundaries, movement IDs, internal paths and linkIndex. Signal locations use stop-line segments keyed by incoming lane. Use the origin's color for its controlled links.
 - **frame** contains status fields, a per-generation frame counter, signal stage, approach colors, elapsed and remaining seconds, and vehicles. Fields include id, type, approach, movement (intent), lane, edge, x, y, heading, length, width, speed_mps, wait_s, halted and color. Coordinates are local metres east and north at the front bumper, heading is clockwise degrees from north. Each step and control state change publishes a frame.
-- **analytics** updates every two simulation seconds and on initialization, single steps, pause and finish. Its timestamp may precede the latest frame. Includes intersection, approaches, lanes, movements, types, fairness, pending, incoming and detection_zone. The nested dashboard contract retains version 1.4.
+- **analytics** updates every two simulation seconds, on recorded decisions and on initialization, single steps, pause and finish. Its timestamp may precede the latest frame. Includes intersection, approaches, lanes, movements, types, fairness, pending, incoming and detection_zone. The nested dashboard contract retains version 1.4.
 - **status** replaces the active stream on stop or failure. Discard old scene data on status or generation change. Reconnects receive the latest batch for the current generation. Sequence gaps can include other message kinds. Use gaps in data.frame within a generation to count skipped vehicle frames.
 
 Each reader uses the latest immutable batch. One in-progress batch may finish as a newer one replaces the shared slot. Slow readers skip intermediate updates. Sends time out after five seconds. No chart buffer or full geometry is sent with vehicle updates.

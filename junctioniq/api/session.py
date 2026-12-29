@@ -10,8 +10,11 @@ from time import monotonic
 
 from junctioniq.simulation.runner import Runner
 from junctioniq.simulation.demand import load, presets
+from junctioniq.simulation.actuated import PROFILES, profile
+from junctioniq.controllers.registry import REGISTRY
+from .diagnostics import Decisions, fleet, timing
 
-SCENARIOS = (*presets(), "uturn_heavy")
+SCENARIOS = PROFILES
 SPEEDS = (0.5, 1, 2, 5, 10, 20)
 
 
@@ -28,6 +31,10 @@ class Problem(Exception):
 def configuration(scenario="balanced", seed=42, duration=900, network="extended"):
     if scenario not in SCENARIOS:
         raise Problem(422, "Unknown scenario")
+    if scenario not in presets() and scenario != "uturn_heavy":
+        if network != "extended":
+            raise Problem(422, "Synthetic profiles require the extended network")
+        return profile(scenario, seed, duration)[0]
     if scenario == "uturn_heavy":
         if network != "extended":
             raise Problem(422, "U-turn stress requires the extended network")
@@ -52,6 +59,8 @@ class Session:
         self.speed = 1
         self.time = 0
         self.cfg = configuration()
+        self.controller = "native"
+        self.decisions = Decisions()
         self.archive = None
         self.deadline = 0
 
@@ -66,7 +75,7 @@ class Session:
         return await asyncio.wrap_future(result)
 
     def status(self):
-        return dict(generation=self.generation, time_s=self.time, state=self.state,
+        return dict(controller=self.controller, generation=self.generation, time_s=self.time, state=self.state,
                     speed=self.speed, scenario=self.cfg["name"], seed=self.cfg["seed"],
                     duration=self.cfg["duration"], network=self.cfg["network"], error=self.error)
 
@@ -81,7 +90,7 @@ class Session:
         for key in ("vehicles", "signal", "selected", "remaining_s"):
             data.pop(key)
         records = r.analytics.records
-        data.update(peak=r.metrics.peaks["total"], warnings=len(records.equity.alerts),
+        data.update(controller=self.controller, decisions=self.decisions.state(r), peak=r.metrics.peaks["total"], warnings=len(records.equity.alerts),
                     longest=max(records.longest.values(), key=lambda x: x["seconds"], default=None),
                     maximum=records.equity.maximum, record_id=records.equity.record_id,
                     detection_zone=asdict(r.observation)["approaches"],
@@ -106,19 +115,15 @@ class Session:
             self.latest = (self.message("status", self.status()),)
             return
         if fresh:
-            static = self.message("static", dict(config=self.cfg, geometry=r.geometry,
+            static = self.message("static", dict(config=dict(self.cfg, controller=self.controller), geometry=r.geometry,
                                                  signals=r.geometry["stop_segments"]))
         else:
             static = self.latest[0]
         analytics = self.message("analytics", self.analytics()) if fresh or detail else self.latest[1]
-        vehicles = []
-        for v in r.visual["vehicles"]:
-            meta = r.analytics.meta[v["id"]]
-            vehicles.append(dict(v, approach=meta["approach"], movement=meta["movement"],
-                                 halted=v["speed_mps"] < r.threshold))
+        vehicles = fleet(r)
         self.frame += 1
         frame = self.message("frame", dict(self.status(), frame=self.frame, vehicles=vehicles,
-                             signal=r.visual["signal"], remaining_s=r.visual["remaining_s"]))
+                             signal=r.visual["signal"], timing=timing(r), remaining_s=r.visual["remaining_s"]))
         self.latest = (static, analytics, frame)
 
     def release(self):
@@ -129,13 +134,21 @@ class Session:
             except Exception:
                 logging.exception("SUMO close failed")
 
-    def initialize(self, cfg, running):
+    def initialize(self, cfg, running, controller):
+        spec = REGISTRY.get(controller)
+        if not spec or not spec.live or spec.factory and cfg["network"] != "extended":
+            raise Problem(422, "Unsupported controller or network")
+        self.controller = controller
+        self.decisions = Decisions()
         self.release()
         self.generation += 1
         self.time = self.frame = 0
         self.archive = None
         self.cfg, self.error = cfg, None
-        self.runner = Runner(scenario=cfg, mode="visual", analytics=True, runtime=True).start()
+        routes = profile(cfg["name"], cfg["seed"], cfg["duration"])[1] if cfg["name"] == "isolated" else None
+        self.runner = Runner(scenario=cfg, routes=routes, mode="visual", analytics=True, runtime=True,
+                             controller_factory=spec.factory).start()
+        self.decisions.sample(self.runner)
         self.runner.runtime.max_rate = 6000
         self.state = "running" if running else "paused"
         self.publish(fresh=True)
@@ -144,9 +157,11 @@ class Session:
     def advance(self):
         self.runner.step()
         self.time = self.runner.time
+        self.decisions.sample(self.runner)
         if self.time >= self.cfg["duration"]:
             self.state = "finished"
-        self.publish(detail=self.state != "running" or self.time % 2 == 0)
+        self.publish(detail=self.state != "running" or self.time % 2 == 0
+                     or bool(self.decisions.rows and self.decisions.rows[-1]["time_s"] == self.time))
 
     def execute(self, name, args):
         if args.pop("generation", self.generation) != self.generation:
@@ -154,10 +169,13 @@ class Session:
         if name == "status":
             return self.status()
         if name == "config":
-            return self.cfg
+            return dict(self.cfg, controller=self.controller)
+        if name == "decisions":
+            return dict(self.decisions.page(**args), generation=self.generation, controller=self.controller)
         if name in ("initialize", "reset", "restart"):
+            controller = args.pop("controller", "native" if name == "initialize" else self.controller)
             cfg = configuration(**args) if name == "initialize" else self.cfg
-            self.initialize(cfg, name == "restart")
+            self.initialize(cfg, name == "restart", controller)
             return self.status()
         if name in ("report", "series", "view"):
             a = self.runner.analytics if self.runner else self.archive
@@ -166,7 +184,7 @@ class Session:
             if name == "view":
                 return dict(a.records.view(a, **args), generation=self.generation)
             if name == "report":
-                return dict(a.records.report(a), generation=self.generation)
+                return dict(a.records.report(a), generation=self.generation, controller_id=self.controller)
             return dict(generation=self.generation, samples=[
                 point for point in a.records.series if point["time_s"] > args["after"]])
         if name == "stop":
@@ -246,9 +264,13 @@ class Session:
                     result.set_exception(exc)
                 except Exception as exc:
                     logging.exception("Simulation failure")
+                    if self.runner:
+                        self.archive = self.runner.analytics
                     self.release()
                     self.state = "error"
-                    self.error = f"SUMO failure ({type(exc).__name__}). Check server log and reset."
+                    fault = self.archive.r.control.engine.fault if self.archive and self.archive.r.control else None
+                    message = fault.replace("_", " ").lower() if fault else type(exc).__name__
+                    self.error = f"SUMO failure ({message}). Check server log and reset."
                     self.publish()
                     if result and not result.done():
                         result.set_exception(Problem(503, self.error))

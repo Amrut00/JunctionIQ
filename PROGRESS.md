@@ -1,3 +1,11 @@
+# Phase 3.4 complete
+
+Integrated [three live controllers, decision history, supervision, matched comparison and benchmarks](docs/dashboard.md). The single live owner retains native fixed time by default. Controller changes create fresh paused generations. [Compare](docs/backend.md) owns a separate lockstep pair per connection. Local benchmark loading checks demand hashes and rejects partial matrices. No controller weights, simulation physics, safety settings or benchmark definitions changed.
+
+With the project interpreter, environment checks and pip check passed. `-m pytest -q --tb=short` passed 163 tests. `-m benchmarks.safety` reproduced the previous 22 cases apart from timing. Eighteen 900 s seed 42 session runs matched direct rolling Runner summaries and shared fields in the prior matrix across six profiles and three controllers. Fixed-time crossings remained 259 balanced, 649 heavy, 265 directional imbalance and 309 U-turn heavy. The new integration tests also replay seed 123 edits. A comparison at time zero exposed an undefined computation average. It now stays null until the first tick.
+
+In frontend, npm test passed 16 tests. Type checking, lint and production build passed. Chrome exercised real SUMO at 20× and both target resolutions. See the dashboard guide for draw rates and JS heap limits. Screenshots and generated data stay in ignored outputs. Review the UI and measured limitations before starting the next phase. No training or new policy development was undertaken.
+
 # Phase 3.3 complete
 
 Implemented the [offline pressure and delay controller](docs/adaptive_controller.md) with aggregate discharge, saturation and service history. The policy compares normalized scores, protects early platoon discharge and yields to service urgency. The dashboard retains native fixed time.
