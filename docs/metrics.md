@@ -1,5 +1,7 @@
 # Episode metrics and fixed-time measurements
 
+The [vehicle-actuated comparison](vehicle_actuated.md) applies these definitions across matched runs and adds observed service, green duration, transition and computation measurements.
+
 All times are simulated seconds unless labelled otherwise. Each update covers one 0.5 s step, timestamped at its end. Pausing, client count and WebSocket sampling do not affect accumulation.
 
 ## Populations and existing calculations

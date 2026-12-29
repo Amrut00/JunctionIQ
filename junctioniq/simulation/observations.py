@@ -5,7 +5,7 @@ from statistics import fmean
 
 import traci.constants as tc
 
-from junctioniq.common.observations import Approach, DIRECTIONS, Observation, Signal
+from junctioniq.common.observations import Approach, Detection, DIRECTIONS, Observation, Signal
 
 
 def signal(state: str, elapsed: float, links: dict) -> Signal:
@@ -20,6 +20,10 @@ def signal(state: str, elapsed: float, links: dict) -> Signal:
     return Signal(stage, green, colors, elapsed, elapsed if green else 0.0, green is None)
 
 
+NEAR_M = 15
+PASSAGE_M = 40
+
+
 class Observer:
     def __init__(self, lengths: dict, distance: float, window: float, threshold: float):
         self.lengths = lengths
@@ -27,10 +31,15 @@ class Observer:
         self.window = window
         self.threshold = threshold
         self.seen = set()
+        self.inside = set()
+        self.last_near = dict.fromkeys(DIRECTIONS)
+        self.last_passage = dict.fromkeys(DIRECTIONS)
         self.entries = {s: deque() for s in DIRECTIONS}
 
     def sample(self, now: float, vehicles: dict, lights: Signal) -> Observation:
         groups = {s: [] for s in DIRECTIONS}
+        inside = set()
+        near = dict.fromkeys(DIRECTIONS, 0)
         for name, row in vehicles.items():
             lane = row[tc.VAR_LANE_ID]
             if lane not in self.lengths:
@@ -41,12 +50,20 @@ class Observer:
             if distance > region:
                 continue
             side, _, index = lane.split("_")
+            if distance <= PASSAGE_M:
+                inside.add(name)
+                if name not in self.inside:
+                    self.last_passage[side] = now
+                if distance <= NEAR_M:
+                    self.last_near[side] = now
+                    near[side] += 1
             groups[side].append((int(index), row[tc.VAR_SPEED], row[tc.VAR_WAITING_TIME],
                                  min(region, distance + row[tc.VAR_LENGTH])))
             if name not in self.seen:
                 self.seen.add(name)
                 self.entries[side].append(now)
 
+        self.inside = inside
         approaches = {}
         for side, rows in groups.items():
             events = self.entries[side]
@@ -65,5 +82,7 @@ class Observer:
                 fmean(r[1] for r in rows) if rows else 0.0,
                 fmean(waits) if waits else 0.0, max(waits, default=0.0),
                 len(events), 3600 * len(events) / min(now, self.window) if now else 0.0,
-                tuple(counts), tuple(queues))
+                tuple(counts), tuple(queues),
+                Detection(near[side], self.last_near[side], self.last_passage[side])
+                if self.distance >= PASSAGE_M else None)
         return Observation(now, "sumo", True, (), approaches, lights)

@@ -2,7 +2,9 @@
 
 For Phase 1.4 see the [dashboard contract, inspection and rolling replay](extended.md) and [matched mode measurements](extended-results.md). Use `Runner(network="extended", mode="visual", analytics=True)` for all dashboard fields. Runtime insertion is independently opt-in with `runtime=True`. Defaults and the earlier measurements below use legacy static replay.
 
-## Phase 3.1 controlled experiments
+## Controlled experiments
+
+For [vehicle actuation](vehicle_actuated.md), pass `controller_factory=VehicleActuated` from `junctioniq.controllers.actuated`. Keep the default 100 m detector. The optional approach detection field carries 15 m presence and timestamps for near presence and 40 m entry, sampled every step. Insufficient coverage triggers fallback for this policy.
 
 Pass a fresh policy factory through `controller_factory` with `network="extended"` in observe or visual mode. See the [scripted example and safety contract](controller_design.md). The native program remains the default. With controlled analytics enabled, the episode report adds control decisions, service history and transitions. After a fault the runner closes the child process. Inspect `run.control.engine.fault` and the bounded transition log before reset.
 

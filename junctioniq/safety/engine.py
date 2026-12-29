@@ -6,7 +6,7 @@ from math import isfinite
 from time import perf_counter_ns
 
 from junctioniq.common.observations import DIRECTIONS, Observation
-from junctioniq.controllers import Action, Controller
+from junctioniq.controllers import Action, Controller, DetectorUnavailable
 from .fairness import Supervisor
 
 
@@ -90,6 +90,7 @@ class Engine:
         self.transitions = deque(maxlen=capacity)
         self.counts = Counter()
         self.extra_s = self.processing_ns = 0
+        self.policy_ns = 0
         self.fault = None
 
     @property
@@ -138,13 +139,23 @@ class Engine:
         demand = detected(obs, self.now, self.colors)
         violations = self.service.observe(self.colors, demand, old == "waiting")
         due = self.now % cfg.interval == 0
+        detail = None
         requested = proposal
         fallback = None
         if demand is None:
             fallback = "SENSOR_FAILURE"
         elif due and proposal is AUTO:
             try:
-                requested = self.controller.decide(deepcopy(obs))
+                public = deepcopy(obs)
+                began = perf_counter_ns()
+                try:
+                    requested = self.controller.decide(public)
+                finally:
+                    self.policy_ns += perf_counter_ns() - began
+                    self.counts["calls"] += 1
+                detail = getattr(self.controller, "decision", None)
+            except DetectorUnavailable:
+                fallback = "SENSOR_FAILURE"
             except Exception:
                 fallback = "CONTROLLER_ERROR"
         action = requested if isinstance(requested, Action) else None
@@ -262,6 +273,11 @@ class Engine:
                           constraints=asdict(cfg), orders=plan, violations=violations,
                           remaining_s=deadlines, clearance=clear,
                           demand=sorted(demand))
+            if detail is not None:
+                record["policy"] = deepcopy(detail)
+            elif fallback == "SENSOR_FAILURE":
+                record["policy"] = dict(reason="DETECTOR_UNAVAILABLE",
+                                        explanation="Supervisor withheld an invalid observation.")
             self.log.append(record)
         self.processing_ns += perf_counter_ns() - start
         self.counts["ticks"] += 1

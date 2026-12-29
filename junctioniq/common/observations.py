@@ -7,6 +7,14 @@ DIRECTIONS = ("north", "east", "south", "west")
 
 
 @dataclass(frozen=True)
+class Detection:
+    """Aggregate near-stop occupancy and last observed passage, in simulation seconds."""
+    near: int
+    last_near_s: float | None
+    last_passage_s: float | None
+
+
+@dataclass(frozen=True)
 class Approach:
     vehicles: int
     halting: int
@@ -19,6 +27,7 @@ class Approach:
     rate_vph: float
     lane_counts: tuple[int, ...]
     lane_queues: tuple[int, ...]
+    detection: Detection | None = None
 
 
 @dataclass(frozen=True)

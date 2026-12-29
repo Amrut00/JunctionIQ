@@ -21,6 +21,10 @@ class Action(StrEnum):
         return cls("REQUEST_" + side.upper())
 
 
+class DetectorUnavailable(Exception):
+    """An optional detector required by this policy is unavailable."""
+
+
 class Controller(Protocol):
     name: str
 

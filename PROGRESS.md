@@ -1,3 +1,11 @@
+# Phase 3.2 complete
+
+Implemented [vehicle actuation and matched evaluation](docs/vehicle_actuated.md) for offline extended-network runs. Detector history updates at 0.5 s, proposals at 5 s and the starting gap is 3 s. The supervisor owns execution. The dashboard and default runner retain native fixed time.
+
+With the project interpreter, `-m benchmarks.actuated --workers 3` ran 94 SUMO 1.29.0 episodes of 900 s on development seeds 42 and 123. Inclusive delay improved on 10 of 13 profiles. Heavy (+4.61%), near saturation (+10.00%) and U-turn heavy (+3.77%) regressed. No supervised deadline misses or safety incidents occurred. Seed 42 native crossings remained 259/649/265/309. The local tables in `outputs/actuated/` include directional measurements, absolute and relative changes and two-seed summaries.
+
+`-m benchmarks.safety` reproduced the Phase 3.1 outcomes apart from timing. Environment and pip checks passed. `-m pytest -q --tb=short` passed 142 tests. Frontend npm test passed 13 tests and lint, typecheck and production build passed. The documented isolated SUMO-GUI smoke run finished 120 simulated seconds with 21 crossings and 3 pending. Review missed greens under congestion before evaluating later policies. Reserve unseen seeds for Phase 5.
+
 # Phase 3.1 complete
 
 Added the [offline controller boundary and safety engine](docs/controller_design.md), bounded records, a runner-owned extended-network adapter and scripted experiments. Default native fixed time, API and dashboard choices are unchanged. No adaptive, pressure, vehicle-actuated or RL policies were added.
