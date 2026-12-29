@@ -2,6 +2,8 @@
 
 The three-second policy reduced mean delay per due vehicle on 10 of 13 profiles compared with native fixed time. Heavy, near-saturation and U-turn-heavy demand got worse. These are development measurements on a synthetic junction. The React dashboard still runs native fixed time.
 
+See the [Phase 3.3 comparison](adaptive_controller.md) for a replay of the three main arms against pressure and delay control.
+
 ## Reproduction
 
 Run from the repository root with the [local environment](../README.md). The GUI run prints policy and supervisor reasons and 30-second summaries. Omit `--gui` for headless operation. Speed is a playback multiplier.

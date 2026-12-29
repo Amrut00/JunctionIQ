@@ -123,7 +123,7 @@ class Trace:
         return result
 
 
-def run(cfg, xml, label, factory):
+def run(cfg, xml, label, factory, *, extended=False):
     routes = ET.fromstring(xml)
     digest = sha256(xml).hexdigest()
     with Runner(scenario=cfg, routes=routes, controller_factory=factory, analytics=True) as r:
@@ -136,6 +136,14 @@ def run(cfg, xml, label, factory):
         rows = [dict(scenario=cfg["name"], seed=cfg["seed"], side=s, controller=label,
                      demand_sha256=digest, **trace.row(r, s)) for s in ("total", *DIRECTIONS)]
         t = rows[0]
+        if extended:
+            t["safety_overrides"] = r.control.engine.counts["safety"] if r.control else None
+            t["worst_direction_s"] = max((row["mean_inclusive_s"] for row in rows[1:]
+                                          if row["mean_inclusive_s"] is not None), default=None)
+            for row in rows:
+                row["transition_s"] = row["yellow_s"] + row["clearance_s"]
+                row.setdefault("safety_overrides", None)
+                row.setdefault("worst_direction_s", None)
         if any(t[k] for k in ("collisions", "teleports", "uncleared", "unaccounted")):
             raise AssertionError(t)
         if r.control:
@@ -160,10 +168,10 @@ def matched(case):
     return [row for label, factory in arms.items() for row in run(cfg, xml, label, factory)]
 
 
-def differences(rows):
-    native = {(r["scenario"], r["seed"], r["side"]): r for r in rows if r["controller"] == "native"}
+def differences(rows, baseline="native"):
+    native = {(r["scenario"], r["seed"], r["side"]): r for r in rows if r["controller"] == baseline}
     for row in rows:
-        if row["controller"] == "native":
+        if row["controller"] == baseline:
             continue
         base = native[row["scenario"], row["seed"], row["side"]]
         assert base["demand_sha256"] == row["demand_sha256"]
@@ -172,11 +180,11 @@ def differences(rows):
                 continue
             b = base[k]
             delta = v-b if v is not None and b is not None else None
-            yield dict(**{x: row[x] for x in KEYS}, metric=k, native=b, measured=v,
+            yield dict(**{x: row[x] for x in KEYS}, metric=k, **{baseline: b}, measured=v,
                        delta=delta, pct=100*delta/b if b and delta is not None else None)
 
 
-def comparison(rows):
+def comparison(rows, labels=("native", "cyclic", "actuated", "gap2", "gap4")):
     """Two-seed summaries. Do not average a metric over mismatched populations."""
     grouped = defaultdict(lambda: defaultdict(list))
     for row in rows:
@@ -186,12 +194,12 @@ def comparison(rows):
             if key in KEYS:
                 continue
             item = dict(scenario=name, side=side, metric=key)
-            for label in ("native", "cyclic", "actuated", "gap2", "gap4"):
+            for label in labels:
                 values = [r[key] for r in arms.get(label, [])]
                 mean = fmean(values) if values and None not in values else None
                 item[label] = mean
-                if label != "native":
-                    base = item["native"]
+                if label != labels[0]:
+                    base = item[labels[0]]
                     delta = mean-base if mean is not None and base is not None else None
                     item[label+"_delta"] = delta
                     item[label+"_pct"] = 100*delta/base if base and delta is not None else None

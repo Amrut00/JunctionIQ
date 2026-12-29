@@ -1,3 +1,11 @@
+# Phase 3.3 complete
+
+Implemented the [offline pressure and delay controller](docs/adaptive_controller.md) with aggregate discharge, saturation and service history. The policy compares normalized scores, protects early platoon discharge and yields to service urgency. The dashboard retains native fixed time.
+
+Running `-m benchmarks.adaptive --workers 4` with the project interpreter on SUMO 1.29.0 produced 160 matched runs across 13 profiles, seeds 42 and 123, each 900 s. The first 134-run experiment switched too often. A single recovery revision improved heavy delay from 136.81 to 125.12 s but left it 12.43% above native. Adaptive reduced delay on 10 profiles versus native and seven versus actuated, with two ties against actuated. All shared baseline outcomes matched except timing. Five local CSV tables are in `outputs/adaptive/`.
+
+Environment and pip checks passed. `-m pytest -q --tb=short` passed 157 tests. `-m benchmarks.safety` replicated 22 cases. The separate forced half-second clearance extension gave one unavoidable 90.5 s red interval. No supervised benchmark deadline misses occurred. The documented 120 s heavy SUMO-GUI trace finished with 47 crossings and zero pending. Frontend npm test (13), lint, typecheck and build passed. Review repeated misses, directional regressions and lost green under congestion before subsequent research. Unseen evaluation seeds remain reserved.
+
 # Phase 3.2 complete
 
 Implemented [vehicle actuation and matched evaluation](docs/vehicle_actuated.md) for offline extended-network runs. Detector history updates at 0.5 s, proposals at 5 s and the starting gap is 3 s. The supervisor owns execution. The dashboard and default runner retain native fixed time.

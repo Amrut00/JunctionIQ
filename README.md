@@ -4,11 +4,11 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 3.2 complete.** Run the [vehicle-actuated experiment and matched comparison](docs/vehicle_actuated.md) with the [independent safety engine](docs/controller_design.md). The default runner and dashboard retain native fixed time.
+**Phase 3.3 complete.** Compare the [pressure and delay controller](docs/adaptive_controller.md) with [vehicle actuation](docs/vehicle_actuated.md), supervised cyclic and native fixed time. Both adaptive policies use the [independent safety engine](docs/controller_design.md). The default runner and dashboard retain native fixed time.
 
 ```powershell
-.\.venv\Scripts\python.exe -m junctioniq.simulation.actuated --gui --scenario isolated --seed 42 --duration 120 --speed 20 --gap 3
-.\.venv\Scripts\python.exe -m benchmarks.actuated --workers 3
+.\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace
+.\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
 ```
 
 The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Additional controllers, comparisons, training and video processing remain planned.

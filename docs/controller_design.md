@@ -2,7 +2,7 @@
 
 ## Entry points and ownership
 
-The production API, dashboard and default Runner still use the native static program. Its initial north green, phase order, durations and link definitions are untouched. It is the comparison arm and bypasses the experimental supervisor. There is no adaptive policy or new dashboard option.
+The production API, dashboard and default Runner still use the native static program. Its initial north green, phase order, durations and link definitions are untouched. It is the comparison arm and bypasses the experimental supervisor. [Vehicle actuation](vehicle_actuated.md) and [pressure and delay](adaptive_controller.md) are offline experiments only.
 
 For controlled tests the owner constructs an extended Runner with a **factory** returning a fresh policy on each launch, reset or scenario change. It must implement the Controller protocol. Only the runner and its private simulation adapter use TraCI. The synchronous policy receives a copy of a public Observation. The policy cannot authorize a transition. This interface assumes trusted, terminating Python code. It does not sandbox hostile plugins or interrupt a hung function.
 
@@ -83,5 +83,5 @@ The pure tests exercise half-step boundaries, repeated or malformed proposals, d
 - [FHWA Traffic Signal Timing Manual, chapter 5](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter5.htm) informs the separation of green bounds, yellow and clearance. The numbers here are simulation assumptions based on this project's tests.
 - [IIT Bombay, Vehicle Actuated Signals](https://www.civil.iitb.ac.in/tvm/nptel/576_VAS.html) motivates detector and timing interfaces. [Phase 3.2](vehicle_actuated.md) applies passage timing and gap-out under this supervisor.
 - [Delay-Based Traffic Signal Control for Throughput Optimality and Fairness at an Isolated Intersection](https://escholarship.org/uc/item/2bz462g4) motivates tracking long service delays separately from queue size. Its delay-weighted scheduling rule and throughput results are not applied here.
-- [Throughput-Optimal Scheduling for Multi-Hop Networked Transportation Systems With Switch-Over Delay](https://arxiv.org/abs/1701.03991) motivates accounting for switching cost. Biased max-pressure scheduling remains future research.
+- [Throughput-Optimal Scheduling for Multi-Hop Networked Transportation Systems With Switch-Over Delay](https://arxiv.org/abs/1701.03991) motivates accounting for switching cost. Phase 3.3 uses a bounded switching threshold inspired by this principle.
 - [Reinforcement Learning Benchmarks for Traffic Signal Control (RESCO)](https://github.com/Pi-Star-Lab/RESCO) motivates reproducible comparisons with controlled observations and matched inputs. No RL environment or policy was implemented.

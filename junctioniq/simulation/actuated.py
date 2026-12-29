@@ -1,5 +1,6 @@
 """Offline vehicle-actuated demo with optional SUMO-GUI."""
 import argparse
+import json
 from functools import partial
 
 from junctioniq.controllers.actuated import VehicleActuated
@@ -41,10 +42,14 @@ def main():
     parser.add_argument("--gap", type=float, default=3)
     parser.add_argument("--gui", action="store_true")
     args = parser.parse_args()
+    demo(args, partial(VehicleActuated, args.gap), f"gap {args.gap:g}s")
+
+
+def demo(args, factory, label, detailed=False):
     cfg, routes = profile(args.scenario, args.seed, args.duration)
     with Runner(scenario=cfg, routes=routes, gui=args.gui, speed=args.speed,
-                controller_factory=partial(VehicleActuated, args.gap)) as r:
-        print(f"{args.scenario} seed {args.seed} | gap {args.gap:g}s | scheduled {len(routes)}")
+                controller_factory=factory) as r:
+        print(f"{args.scenario} seed {args.seed} | {label} | scheduled {len(routes)}")
         while r.time < args.duration:
             r.step()
             e = r.control.engine
@@ -54,6 +59,8 @@ def main():
                 print(f"{r.time:6.1f}s {event['approach']} {event['phase']} "
                       f"{detail.get('reason', '')} {detail.get('explanation', '')} "
                       f"| {event['execution']} -> {event['stage']} {event['applied']}", flush=True)
+                if detailed:
+                    print(json.dumps(event, allow_nan=False))
             if not r.time % 30 or r.time == args.duration:
                 m = r.metrics.summary()
                 print(f"{r.time:g}s | queued {m['queue']} | crossed {m['crossed']} | "
