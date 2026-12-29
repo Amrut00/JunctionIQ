@@ -39,6 +39,10 @@ Invoke-RestMethod "$base/simulation/events"
 Invoke-RestMethod "$base/simulation/stop?generation=$g" -Method Post
 ```
 
+## Phase 3.1 boundary
+
+The production session retains the native program and its fixed countdown. The [controlled runner](controller_design.md) is available only to offline Python experiments. No controller selection, proposal endpoint or clearance data was added to the live protocol.
+
 ## Ownership and controls
 
 A dedicated thread owns one headless Runner and every TraCI operation. The ASGI loop awaits futures from a 64-command FIFO. JSON strings cross the thread boundary. The worker uses monotonic deadlines and advances SUMO by 0.5 simulated seconds each step until the configured horizon, including empty periods. Playback changes only the deadline. SUMO remains available for inspection at the horizon. Stop or shutdown releases its process and temporary files.

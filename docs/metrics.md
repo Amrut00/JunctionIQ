@@ -1,4 +1,4 @@
-# Fixed-time measurements through Phase 2.2.3
+# Episode metrics and fixed-time measurements
 
 All times are simulated seconds unless labelled otherwise. Each update covers one 0.5 s step, timestamped at its end. Pausing, client count and WebSocket sampling do not affect accumulation.
 
@@ -62,6 +62,10 @@ Same four inputs and procedure as above. No edits, warm-up or drainage. Each ins
 |U-turn heavy|309|131/50/8|70/18|3|430.5|4.5|3|85|
 
 Heavy traffic had 9,104.5 realized insertion-delay seconds and another 6,031 seconds accrued by 65 pending vehicles. Average insertion delay for inserted vehicles alone was 10.53 s. A low completed-only mean can hide an unresolved backlog.
+
+## Phase 3.1 executed intervals
+
+Missed-green accounting now closes a cohort on the worker's last executed green sample. Native programs use SUMO's next switch. Scripted runs use the authorized green-to-yellow boundary. A held green stays one opportunity regardless of duration. A vehicle entering the junction on the last green sample is excluded. The [supervisor ledger](controller_design.md) uses presence in the configured observation zone. The original full-lane stopped-demand measures above remain independent. See [native regression and scripted results](safety_validation.md).
 
 ## Controller boundary
 

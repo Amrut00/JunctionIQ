@@ -16,6 +16,8 @@ import sumolib
 import traci
 import traci.constants as tc
 
+from junctioniq.safety import Timing
+from .controlled import Controlled
 from . import four_way as scene
 from .demand import load
 from .metrics import Episode
@@ -39,7 +41,8 @@ class Runner:
     def __init__(self, seed=None, *, gui=False, speed=None, mode="observe",
                  distance=100.0, window=30.0, threshold=0.1, routes=None,
                  output_dir=None, startup_timeout=15.0, scenario="balanced",
-                 statistics=None, analytics=False, runtime=False, events=(), **overrides):
+                 statistics=None, analytics=False, runtime=False, events=(),
+                 controller_factory=None, timing=Timing(), **overrides):
         if mode not in ("simulation", "observe", "visual"):
             raise ValueError("Unknown runner mode")
         for value in (distance, window, threshold, startup_timeout, speed if speed is not None else 1):
@@ -48,6 +51,8 @@ class Runner:
         if seed is not None:
             overrides["seed"] = seed
         self.cfg = load(scenario, **overrides)
+        self.controller_factory, self.timing = controller_factory, timing
+        self.control = None
         self.statistics = statistics
         self.rolling = runtime or bool(events)
         self.events = deepcopy(events)
@@ -80,6 +85,11 @@ class Runner:
             raise
 
     def _launch(self):
+        self.control = None
+        self.green_ended = False
+        if self.controller_factory is not None and (
+                self.mode == "simulation" or self.cfg.get("network") != "extended"):
+            raise ValueError("Controlled testing requires extended observation mode")
         root = Path(self.tmp.name)
         net = root / "cross.net.xml"
         files = sorted((scene.SCENE / "network").glob("cross.*.xml"))
@@ -152,11 +162,11 @@ class Runner:
                     variables += [tc.VAR_POSITION, tc.VAR_TYPE, tc.VAR_ANGLE,
                                   tc.VAR_WIDTH, tc.VAR_ROAD_ID]
                 c.junction.subscribeContext("center", tc.CMD_GET_VEHICLE_VARIABLE, 1000, variables)
-                signal_vars = [tc.TL_RED_YELLOW_GREEN_STATE, tc.TL_SPENT_DURATION]
-                if self.mode == "visual":
-                    signal_vars.append(tc.TL_NEXT_SWITCH)
+                signal_vars = [tc.TL_RED_YELLOW_GREEN_STATE, tc.TL_SPENT_DURATION, tc.TL_NEXT_SWITCH]
                 c.trafficlight.subscribe("center", signal_vars)
                 self.observer = Observer(lengths, self.distance, self.window, self.threshold)
+                if self.controller_factory is not None:
+                    self.control = Controlled(self, self.controller_factory(), self.timing)
                 initial = self._lights()
                 self.metrics = Episode(routes, lengths, self.window, self.threshold, initial)
                 self.observation = self.observer.sample(0, {}, initial)
@@ -173,10 +183,19 @@ class Runner:
 
     def _lights(self):
         data = self.conn.trafficlight.getSubscriptionResults("center")
+        if self.control:
+            actual = data[tc.TL_RED_YELLOW_GREEN_STATE]
+            self.control.verify(actual)
+            return signal(actual, self.time - self.control.engine.since, self.mapping)
         return signal(data[tc.TL_RED_YELLOW_GREEN_STATE], data[tc.TL_SPENT_DURATION], self.mapping)
 
     def _visual(self, rows):
         data = self.conn.trafficlight.getSubscriptionResults("center")
+        if self.control:
+            e = self.control.engine
+            return dict(snapshot(self.time, rows, self.palette), signal=asdict(self.observation.signal),
+                        remaining_s=None, mandatory_remaining_s=e.mandatory,
+                        next_interval_colors=e.colors, stage=e.stage)
         return dict(snapshot(self.time, rows, self.palette), signal=asdict(self.observation.signal),
                     remaining_s=max(0, data[tc.TL_NEXT_SWITCH] - self.time))
 
@@ -198,6 +217,8 @@ class Runner:
                     time.sleep(max(0, target - time.perf_counter()))
                 if self.runtime:
                     self.runtime.submit()
+                if self.control:
+                    self.control.verify(self.conn.trafficlight.getRedYellowGreenState("center"))
                 self.conn.simulationStep()
                 events = self.conn.simulation.getSubscriptionResults()
                 self.time = events[tc.VAR_TIME]
@@ -205,11 +226,17 @@ class Runner:
                              and events[tc.VAR_MIN_EXPECTED_VEHICLES] == 0)
                 if self.metrics is not None:
                     start = time.perf_counter()
-                    rows = self.conn.junction.getContextSubscriptionResults("center") or {}
+                    subscribed = self.conn.junction.getContextSubscriptionResults("center")
+                    rows = subscribed or {}
                     lights = self._lights()
                     self.observation = self.observer.sample(self.time, rows, lights)
                     self.observation_ms = 1000 * (time.perf_counter() - start)
                     self.metrics.update(self.time, self.dt, events, rows, lights)
+                    if self.control:
+                        self.green_ended = self.control.advance(self, subscribed)
+                    elif self.analytics:
+                        switch = self.conn.trafficlight.getSubscriptionResults("center")[tc.TL_NEXT_SWITCH]
+                        self.green_ended = lights.green is not None and switch == self.time
                     if self.analytics:
                         start = time.perf_counter()
                         self.analytics.update(rows)

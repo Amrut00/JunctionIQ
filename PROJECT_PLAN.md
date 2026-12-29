@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 2.2.3 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 3.1 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -10,7 +10,8 @@ Phases 0 through 2.2.3 are complete. The [live dashboard](docs/dashboard.md) con
 | 2.2.1 | Interactive live dashboard | React and PixiJS, shared controls, signal timing, queue and crossing metrics |
 | 2.2.2 | Detailed analytics | Step-level records, live inspection, charts, demand edits and [fixed-time measurements](docs/metrics.md) |
 | 2.2.3 | Dashboard polish and fairness | Expanded workspace, opt-in overlays, scoped reads, missed greens, approach residence, pending time and matched integration validation |
-| 3 | Baseline controllers and signal safety | Fixed-time and adaptive rules with tested deterministic transitions |
+| 3.1 | Signal safety and service deadlines | [Independent state machine](docs/controller_design.md), scripted policies and [SUMO validation](docs/safety_validation.md) |
+| 3 (remaining) | Adaptive baselines | Evaluate later vehicle-actuated, pressure and delay policies through the same safety layer |
 | 4 | Reinforcement learning | Gymnasium contract tests and seeded headless DQN training through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |
@@ -19,7 +20,7 @@ Phases 0 through 2.2.3 are complete. The [live dashboard](docs/dashboard.md) con
 
 ## Phase 3 priorities
 
-Put configurable minimum and maximum green durations, mandatory yellow and all-red intervals and safe green extension and termination in the deterministic safety layer. Test boundary times and invalid requests. Compare demand-sensitive selection and waiting-time priority against unchanged fixed time. Define maximum demand-bearing red targets, test starvation prevention and log explanations for each decision. The Phase 2.2.2 thresholds are evaluation settings only.
+The native fixed-time baseline remains the comparison arm. Future policies may use the public observation and propose actions only. Retain transition checks, clearance fault handling and service reservations when testing adaptive green extension and waiting-time priority. Evaluate service by approach and outcomes by vehicle separately. Keep Phase 2 monitoring thresholds independent of service deadlines.
 
 ## Planned layout
 

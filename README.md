@@ -4,9 +4,21 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 2.2.3 complete.** The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Additional controllers, comparisons, training and video processing remain planned.
+**Phase 3.1 complete.** The [signal safety engine](docs/controller_design.md) is available for scripted, offline extended-network tests. The default runner and dashboard retain native fixed time. See [measured validation results](docs/safety_validation.md).
+
+The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Additional controllers, comparisons, training and video processing remain planned.
 
 Use Analytics in the header for the full workspace, or the map shortcut for split view. Check Warnings for active conditions and Settings for optional lane and vehicle overlays. Use Traffic to edit demand or Report to export JSON and CSV. See [metric definitions and the four measured fixed-time runs](docs/metrics.md). Reproduce them from the repository root with `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Restart older backend processes and run `npm.cmd ci` in frontend when upgrading.
+
+## Validate signal safety
+
+From the repository root with the prepared Python environment and SUMO 1.29.0, run the deterministic tests, then the native and controlled experiments. These commands use disposable local simulations and do not require the web servers.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_safety.py tests/test_controlled.py tests/test_equity.py -q
+.\.venv\Scripts\python.exe -m benchmarks.preliminary
+.\.venv\Scripts\python.exe -m benchmarks.safety
+```
 
 ## Start the backend
 

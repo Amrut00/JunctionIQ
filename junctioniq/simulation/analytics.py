@@ -275,6 +275,8 @@ class Analytics:
 
     def dashboard(self, selected=None):
         return dict(version="1.4", time_s=self.m.time, signal=asdict(self.r.observation.signal),
+                    **({"mandatory_remaining_s": self.r.control.engine.mandatory,
+                        "next_interval_colors": self.r.control.engine.colors} if self.r.control else {}),
                     remaining_s=self.r.visual["remaining_s"] if self.r.visual else None,
                     vehicles=self.r.visual["vehicles"] if self.r.visual is not None else None,
                     lanes=self.lanes, approaches=self.groups("approach", False), movements=self.groups("movement", False),

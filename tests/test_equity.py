@@ -24,11 +24,12 @@ def test_creeping_and_green_cohorts():
                  for v in m.inserted})
     sides = {s: dict(demand_red_s=91 if s == "north" else 0) for s in SIDES}
 
-    def sample(green, stopped, continuous, pos=40):
+    def sample(green, stopped, continuous, pos=40, *, end=False):
         m.time += .5
         a.rows = {v: {tc.VAR_LANE_ID: lane, tc.VAR_LANEPOSITION: pos,
                       tc.VAR_WAITING_TIME: continuous} for v in m.inserted if m.inserted[v] < m.time}
         m.wait = dict.fromkeys(a.rows, stopped)
+        a.r.green_ended = end
         e.update(a, NS(green=green), sides)
 
     sample(None, 120, 61)
@@ -36,12 +37,11 @@ def test_creeping_and_green_cohorts():
     sample("north", 120.5, 61.5)
     sample("north", 120.5, 0)
     sample("north", 180.5, 60)
-    sample("north", 181, 60.5)
+    sample("north", 181, 60.5, end=True)
     sample(None, 181, 0, 220)
     assert e.misses == {"early": 1}
-    a.r.cfg["green"] = .5
     for _ in range(2):
-        sample("north", 301, 1, 230)
+        sample("north", 301, 1, 230, end=True)
         sample(None, 301, 0, 240)
     r = e.report(m)
     assert r["missed"]["total"] == dict(two=2, three=1, maximum=3, zone=4, upstream=1)

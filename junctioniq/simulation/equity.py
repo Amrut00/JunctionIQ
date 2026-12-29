@@ -24,7 +24,6 @@ class Equity:
         self.last = {}
         self.candidates = {}
         self.green = None
-        self.green_start = 0
         self.misses = Counter()
         self.near = Counter()
         self.peak = Counter()
@@ -70,22 +69,20 @@ class Equity:
             if row[tc.VAR_WAITING_TIME] > self.cfg.wait_limits_s[0]:
                 warn("Continuous wait", side, v)
 
-        # A fixed-time green covers [start, start + configured duration).
-        # Freeze eligibility before its first interval. Count on the final
-        # sample, even when the episode ends exactly at the green boundary.
+        # The worker marks the final executed green sample, including at the horizon.
         if signal.green != self.green:
             self.green = signal.green
-            self.green_start = now - a.r.dt
             self.candidates = {v: near for v, near in self.last.items()
                                if m.origin[v] == self.green}
         for v in list(self.candidates):
             if v not in incoming:
                 del self.candidates[v]
-        if self.green and now - self.green_start >= a.r.cfg["green"]:
+        if self.green and a.r.green_ended:
             for v, near in self.candidates.items():
                 self.misses[v] += 1
                 self.near[v] += int(near)
             self.candidates.clear()
+            self.green = None
         self.last = incoming
         for v in incoming:
             if self.misses[v] >= self.cfg.missed_limit:

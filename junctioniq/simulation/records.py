@@ -155,19 +155,24 @@ class Records:
 
     def report(self, a: "Analytics", compact=False) -> dict:
         now = a.m.time
-        groups = {dim: a.groups(dim) for dim in (("approach",) if compact else ("approach", "lane", "movement", "type"))}
+        dimensions = ("approach",) if compact else ("approach", "lane", "movement", "type")
+        groups = {dim: a.groups(dim) for dim in dimensions}
         allocated = sum(v["green_s"] for v in self.sides.values())
         unused = sum(v["unused_s"] for v in self.sides.values())
         counts = Counter(f"{i['kind']}_{i['threshold_s']:g}" for i in self.incidents)
         full = {} if compact else dict(controller="Fixed time", config=a.r.cfg,
                     summary=a.m.summary(), intersection=a.group(), detection_m=a.r.distance,
                     halt_mps=a.r.threshold, events=a.r.runtime.log if a.r.runtime else [])
+        if not compact and a.r.control:
+            full.update(controller=a.r.control.engine.name, control=a.r.control.report())
         return dict(**full, version="2.2.3", time_s=now, step_s=self.dt, groups=groups,
                     equity=self.equity.brief(a.m) if compact else self.equity.report(a.m),
                     fairness=self.allocation(), disparity_s=a.fairness()["mean_gap_s"],
                     thresholds=dict(cumulative_s=self.settings.cumulative_s,
                                     missed=self.settings.missed_limit, pending=self.settings.pending_limit,
-                                    storage_ratio=self.settings.storage_ratio, wait_s=self.settings.wait_limits_s, red_s=self.settings.red_limit_s),
+                                    storage_ratio=self.settings.storage_ratio,
+                                    wait_s=self.settings.wait_limits_s, red_s=self.settings.red_limit_s),
                     incident_counts=counts,
-                    incidents=[dict(i, duration_s=(i["end_s"] or now)-i["start_s"]) for i in (self.incidents[-50:] if compact else self.incidents)],
+                    incidents=[dict(i, duration_s=(i["end_s"] or now)-i["start_s"])
+                               for i in (self.incidents[-50:] if compact else self.incidents)],
                     utilization_pct=100*(1-unused/allocated) if allocated else None)

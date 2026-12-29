@@ -1,3 +1,13 @@
+# Phase 3.1 complete
+
+Added the [offline controller boundary and safety engine](docs/controller_design.md), bounded records, a runner-owned extended-network adapter and scripted experiments. Default native fixed time, API and dashboard choices are unchanged. No adaptive, pressure, vehicle-actuated or RL policies were added.
+
+Fixed missed-green counting based on planned duration by using the final executed sample. Replaced controlled countdowns with mandatory remaining time, distinguished absent context from a valid empty zone, and checked actual indications and vehicle rears before release. Corrected two test assumptions during development. A rate-limit probe initially landed on a legal decision boundary and a vehicle cohort check ran after the car had already entered. The final tests check the intended samples.
+
+Environment and dependency checks passed. From the root, `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed 126 tests. In frontend, `npm.cmd test` passed 13 tests and `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` succeeded. See [reproduction commands](README.md#validate-signal-safety).
+
+With SUMO 1.29.0, `benchmarks.preliminary` retained 259/649/265/309 crossings and matched all prior native outcome fields. The [controlled validation](docs/safety_validation.md) with `benchmarks.safety` covered eleven 180 s scripts each at seeds 42 and 123. Across 256 stage changes and 81 green releases there were no uncleared handovers, service-target misses, collisions, teleports or missing vehicles. An independent bus stall required 9.5 s extra all-red. These checks cover an isolated synthetic junction. Approach service does not ensure individual passage. Future work can evaluate policies against the preserved native baseline in a later phase.
+
 # Phase 2.2.3 complete
 
 Phase 2.2.2 passed manual review. Added expanded and split analytics, selectable table columns, chart expansion, compact sidebar records, optional diagnostics and traffic feedback. Added per-vehicle cumulative thresholds, complete missed greens, residence, pending accounting, active warnings and grouped exports. Simulation physics, observation and controller remain unchanged.

@@ -2,6 +2,10 @@
 
 For Phase 1.4 see the [dashboard contract, inspection and rolling replay](extended.md) and [matched mode measurements](extended-results.md). Use `Runner(network="extended", mode="visual", analytics=True)` for all dashboard fields. Runtime insertion is independently opt-in with `runtime=True`. Defaults and the earlier measurements below use legacy static replay.
 
+## Phase 3.1 controlled experiments
+
+Pass a fresh policy factory through `controller_factory` with `network="extended"` in observe or visual mode. See the [scripted example and safety contract](controller_design.md). The native program remains the default. With controlled analytics enabled, the episode report adds control decisions, service history and transitions. After a fault the runner closes the child process. Inspect `run.control.engine.fault` and the bounded transition log before reset.
+
 ## Lifecycle
 
 Switching scenarios with `reset(scenario="heavy")` retains the network variant, eligibility and signal timings unless overridden. Pass `network="legacy"` explicitly to return to twelve movements. The [local backend](backend.md) uses its own dedicated worker and recreates a Runner on initialization.
