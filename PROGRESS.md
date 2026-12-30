@@ -1,4 +1,14 @@
-# Phase 4.1 complete
+# Phase 4.2 complete
+
+Implemented [standard masked DQN and local training infrastructure](docs/dqn_training.md). The environment retains its original defaults. Training enables a finite cutoff at locked time limits. Optional within-interval discounting preserves the raw cost ledger. The production dashboard and signal controllers are unchanged.
+
+Installed Torch 2.11.0+cu128 in the Python 3.13.2 environment and verified GPU execution on the RTX 3060 Laptop. The CPU smoke command was `-m training.train --config training/smoke.json --device cpu --output outputs/dqn42 --tensorboard`. A duplicate keyword in checkpoint logging stopped the first attempt after the initial evaluation. Fixed it and resumed the step-zero best checkpoint. All 3,200 requests were legal. Replay warmup ended at 2,000 and 301 updates included one target copy at 2,996. Greedy mean delay across three profiles on validation seed 20000 went from 101.24 to 66.86 s. Fairness interventions increased from five to 47. Treat this as pipeline validation only.
+
+Ran `-m benchmarks.dqn outputs/dqn42/latest.pt` and repeated the comparison with isolated Adam snapshots. Four CPU workers reached 74.25 transitions/s versus 66.58 on CUDA. The training CLI remains single-environment. Independent model reload reproduced validation. The guide includes commands for monitoring, resume and estimates. All model files and experiment data remain local.
+
+Environment checks and pip check passed. `-m pytest -q --tb=short` passed 196 tests including 12 focused DQN tests. Temporary checkpoint tests use dedicated folders after the shared pytest temp directory denied access. Rechecked 22 safety cases and 650 baseline rows excluding timing. Frontend tests (16), type checking, lint and build passed. Investigate reliance on supervisor overrides before longer runs. No full-scale training, Double DQN or Phase 5 evaluation was started.
+
+## Phase 4.1 complete
 
 Implemented the [Gymnasium environment](docs/rl_environment.md) with supervised synchronous proposals, a 95-value public detector vector and vehicle-second cost reconciliation. The 90 s continuous-demand scale clipped about half the development observations. Replaced it with the standard 900 s episode length and repeated the validation matrix. A timing test revealed mandatory supervision at 43.5 s between one-second proposal opportunities. Both on-grid and intermediate interventions now have coverage.
 

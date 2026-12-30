@@ -26,7 +26,12 @@ class JunctionEnv(gym.Env):
     metadata = {"render_modes": ["human"], "render_fps": 2}
 
     def __init__(self, *, interval=1, reward=Reward(), render_mode=None,
-                 instrumented=False, controller_factory=Hold):
+                 instrumented=False, controller_factory=Hold, interval_gamma=None,
+                 stop_at_locked_limit=False):
+        if interval_gamma is not None and not 0 < interval_gamma <= 1:
+            raise ValueError("Invalid interval discount")
+        self.interval_gamma = interval_gamma
+        self.stop_at_locked_limit = stop_at_locked_limit
         if render_mode not in (None, "human"):
             raise ValueError("Use human for SUMO-GUI or None for headless")
         self.render_mode = render_mode
@@ -104,6 +109,7 @@ class JunctionEnv(gym.Env):
         engine = r.control.engine
         self.start_s = r.time
         before = self.ledger.balances()
+        last, discounted = before, 0.
         valid = self.mask[index]
         requested = ACTIONS[index]
         executed, reason = Action.HOLD, "INITIAL_LOCK"
@@ -119,6 +125,9 @@ class JunctionEnv(gym.Env):
             obs = r.step(external=True)
             start = perf_counter_ns()
             self.ledger.sample(r.metrics, obs, r.dt)
+            if self.interval_gamma is not None:
+                discounted += self.interval_gamma ** (r.time-r.dt-self.start_s) * self.ledger.cost(last)[0]
+                last = self.ledger.balances()
             self.reward_ns += perf_counter_ns() - start
             self.encoder.track(obs)
             terminated = bool(self.finish_on_empty and r.done)
@@ -131,6 +140,11 @@ class JunctionEnv(gym.Env):
                 break
         vector, info = self._state()
         reward, components = self.ledger.cost(before)
+        bootstrap = not terminated and not (
+            truncated and self.stop_at_locked_limit and not r.awaiting_action)
+        if self.interval_gamma is not None:
+            info["undiscounted_reward"] = reward
+            reward = discounted
         self.finished = terminated or truncated
         if self.finished:
             # Keep the pre-proposal observation for time-limit bootstrapping.
@@ -143,7 +157,7 @@ class JunctionEnv(gym.Env):
         info.update(requested=index, executed=ACTIONS.index(executed), valid=valid,
                     intervention=bool(overrides), overrides=overrides, reason=reason,
                     elapsed_s=r.time-self.start_s, components=components,
-                    bootstrap=not terminated, discard=False)
+                    bootstrap=bootstrap, discard=False)
         return vector, reward, terminated, truncated, info
 
     def render(self):

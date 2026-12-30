@@ -1,0 +1,5 @@
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+psutil==7.2.2
+tensorboard==2.22.0

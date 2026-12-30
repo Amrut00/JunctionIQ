@@ -4,7 +4,7 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 4.1 complete.** The [Gymnasium environment](docs/rl_environment.md) supports supervised external actions, a 95-value sensor vector and incremental delay rewards. This phase validates the interface with scripted policies. Training remains planned.
+**Phase 4.2 complete.** The [native PyTorch DQN](docs/dqn_training.md) uses legal actions and elapsed simulation time from the [Gymnasium environment](docs/rl_environment.md). A 3,200-transition smoke run verified the training pipeline. Full-scale training remains planned. The dashboard runs independently of PyTorch.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -18,7 +18,17 @@ Add `--gui` to view SUMO. For the existing live dashboard, select Fixed Time (de
 .\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
 ```
 
-The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks. Training and video processing remain planned.
+The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks.
+
+## Optional DQN smoke validation
+
+Use a fresh output directory. The [training guide](docs/dqn_training.md) covers CPU fallback, CUDA checks, TensorBoard, evaluation, resume and measured limitations.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-rl.txt
+.\.venv\Scripts\python.exe -m training.train --config training/smoke.json --device cpu --output outputs/smoke --tensorboard
+.\.venv\Scripts\python.exe -m training.curves outputs/smoke
+```
 
 Use Analytics in the header for the full workspace, or the map shortcut for split view. Check Warnings for active conditions and Settings for optional lane and vehicle overlays. Use Traffic to edit demand or Report to export JSON and CSV. See [metric definitions and the four measured fixed-time runs](docs/metrics.md). Reproduce them from the repository root with `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Restart older backend processes and run `npm.cmd ci` in frontend when upgrading.
 
@@ -174,7 +184,7 @@ Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.2
 
 - Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
 - Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Learning policies remain future work.
-- A Gymnasium environment will support headless Stable-Baselines3/PyTorch training and reproducible evaluation.
+- The Gymnasium environment supports headless PyTorch DQN experiments and reproducible evaluation.
 - FastAPI streams SUMO state over WebSockets to the React dashboard. The simulation worker controls the clock independently of browser rendering.
 
 See [the roadmap](PROJECT_PLAN.md), [verification record](PROGRESS.md) and [engineering guidance](AGENTS.md).

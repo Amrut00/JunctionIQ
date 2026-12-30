@@ -47,3 +47,6 @@ outputs/
 /evaluation/results/
 /benchmarks/tmp/
 /scenarios/four_way/generated/
+/training/experiments/
+events.out.tfevents.*
+*.ckpt

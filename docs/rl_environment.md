@@ -199,9 +199,11 @@ Divide target transitions by the pooled rate of 397 transitions per five episode
 
 These are single-worker estimates for this machine and action distribution. Frequent switching consumes long forced intervals, reducing the number of transitions per episode. Learned or more patient policies may have very different rates. These measurements exclude neural inference, gradients, replay, evaluation and checkpoint I/O. No training duration beyond the simulation component was measured.
 
-## Future integration and limits
+## DQN integration and limits
 
-Store current and next masks with the corresponding states, action, cost-derived reward, elapsed seconds and terminal flags. Exclude invalid actions from exploration and next-state maximization. Use the final observation before reset for bootstrappable time limits. For a discount per simulated second, the continuation factor is gamma raised to elapsed_s. The current reward is an undiscounted interval sum. Exact within-interval discounting would require weighting each half-step cost separately. Never train on discarded failure placeholders. Record overrides so that supervisor decisions remain distinguishable from agent requests.
+[Phase 4.2](dqn_training.md) adds two opt-in constructor settings. `interval_gamma` weights each half-second reward from the beginning of the returned interval and retains the undiscounted value in info. `stop_at_locked_limit=True` disables bootstrapping at truncated boundaries without an eligible proposal. Both settings default to the original Phase 4.1 behavior.
+
+Store current and next masks with the corresponding states, action, cost-derived reward, elapsed seconds and terminal flags. Exclude invalid actions from exploration and next-state maximization. Use the final observation before reset for bootstrappable time limits. For a discount per simulated second, the continuation factor is gamma raised to elapsed_s. The default reward is an undiscounted interval sum. Never train on discarded failure placeholders. Record overrides so that supervisor decisions remain distinguishable from agent requests.
 
 The 100 m view remains partially observable. Residual counts cannot distinguish vehicles, a single unserved lane may remain hidden, and numerical clipping still merges extreme cases. Learned performance, camera noise, alternative networks and generalization to unseen seeds remain untested. The environment is simulation-only.
 
