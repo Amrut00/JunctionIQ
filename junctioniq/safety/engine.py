@@ -1,5 +1,5 @@
 """Half-second boundary state machine. No simulator dependency."""
-from copy import deepcopy
+from copy import copy, deepcopy
 from collections import Counter, deque
 from dataclasses import asdict, dataclass
 from math import isfinite
@@ -125,6 +125,19 @@ class Engine:
         if not self.fault:
             self.fault = reason
             self.change("fault", reason)
+
+    def legal_green(self, obs: Observation) -> tuple[Action, ...]:
+        """Dry-run this pending green boundary against isolated mutable state."""
+        if self.stage != "green" or obs.time_s != self.now + self.cfg.step or obs.time_s % self.cfg.interval:
+            raise ValueError("Expected an on-grid pending green sample")
+        preview = copy(self)
+        preview.service = deepcopy(self.service)
+        preview.counts = self.counts.copy()
+        preview.log, preview.transitions = deque(), deque()
+        event = preview.tick(obs, proposal=Action.HOLD)
+        if event["fallback"]:
+            return (Action.HOLD,)
+        return tuple(a for a, valid in event["legal"].items() if valid and a.side != self.side)
 
     def tick(self, obs: Observation | None, clear: bool | None = None, proposal=AUTO):
         """Finish exactly one interval. Explicit proposals support replay and abuse tests."""

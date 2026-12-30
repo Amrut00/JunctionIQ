@@ -29,6 +29,8 @@ HOLD and REQUEST_NORTH, REQUEST_EAST, REQUEST_SOUTH and REQUEST_WEST are enum pr
 
 The worker samples the interval that just ran, validates its signal, updates accounting, evaluates the next interval and writes a changed state before another step. Every 0.5 s is a safety boundary. Normal decisions occur at multiples of 5 s, first at 5 s. The engine rejects unsolicited off-grid proposals. Mandatory transitions and deadline interventions continue between policy calls. Wall-clock measurements never drive decisions.
 
+The [Gymnasium environment](rl_environment.md) can pause Runner after observation and before the policy tick. A preview uses an isolated copy of supervisor state and a HOLD proposal to obtain legal destinations. Resume applies the external request at that same boundary. Normal Runner calls continue to use the configured policy.
+
 ## Observation and clearance boundaries
 
 The [common schema](../junctioniq/common/observations.py) contains time, source, validity, missing directions, counts, queues, extent, observed waits, rates, speeds and signal timing. The default detector covers the last 100 m. Aggregate vehicle presence is sufficient for the supervisor. The policy receives no vehicle IDs, future arrivals, intentions, destinations, full-lane truth, event plans, reward, reports or outcomes. The independent service ledger stays with the supervisor.

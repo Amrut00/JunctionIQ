@@ -1,4 +1,12 @@
-# Phase 3.5 complete
+# Phase 4.1 complete
+
+Implemented the [Gymnasium environment](docs/rl_environment.md) with supervised synchronous proposals, a 95-value public detector vector and vehicle-second cost reconciliation. The 90 s continuous-demand scale clipped about half the development observations. Replaced it with the standard 900 s episode length and repeated the validation matrix. A timing test revealed mandatory supervision at 43.5 s between one-second proposal opportunities. Both on-grid and intermediate interventions now have coverage.
+
+Python 3.13.2, Gymnasium 1.4.0 and SUMO 1.29.0 passed environment and pip checks. The command `-m pytest -q --tb=short` passed 184 tests including Gymnasium's checker. The `benchmarks.environment` run covered 70 matched pairs and 12,610 environment transitions. All summaries, phase transitions and total delay costs reconciled. A fresh direct comparison against the 13-profile Phase 3.5 archive matched 650 rows excluding runtimes. The `benchmarks.safety` run matched all 22 prior safety cases apart from timing. Frontend npm test passed 16 tests, and type checking, lint and build passed. No production dashboard or existing controller behavior changed.
+
+Use `-m junctioniq.environment --scenario heavy --seed 42 --duration 120` for a smoke run and `-m benchmarks.environment_speed` for sequential timing. See the guide for measurements, information boundaries and the proposed future seed split. Review partial observability, terminal handling and fairness tradeoffs before learning experiments. No neural network or training was implemented.
+
+## Phase 3.5 complete
 
 [Congestion diagnosis and experimental service budgets](docs/saturation_research.md) records the hypotheses, commands, matched tables, failure cases and limitations. Ran benchmarks.congestion, benchmarks.saturation --contrasts and benchmarks.saturation --workers 5. Replayed two legal holds. Rechecked all 520 common baseline rows excluding runtime. In the 160-episode main study the experimental arm reduced mean heavy delay from 125.119 to 110.952 s and near saturation from 58.562 to 50.922 s versus Phase 3.3. Low and imbalance matched. U-turn-heavy results varied by seed and removing lane recovery improved the mean. Fixed time remains default.
 

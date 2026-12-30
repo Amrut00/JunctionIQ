@@ -17,6 +17,7 @@ import traci
 import traci.constants as tc
 
 from junctioniq.safety import Timing
+from junctioniq.safety.engine import AUTO
 from .controlled import Controlled
 from . import four_way as scene
 from .demand import load
@@ -86,6 +87,7 @@ class Runner:
 
     def _launch(self):
         self.control = None
+        self._pending = None
         self.green_ended = False
         if self.controller_factory is not None and (
                 self.mode == "simulation" or self.cfg.get("network") != "extended"):
@@ -205,9 +207,13 @@ class Runner:
             self._geometry = geometry(self.net)
         return self._geometry
 
-    def step(self, count: int = 1):
+    def step(self, count: int = 1, *, external=False):
         if not self.conn:
             raise RuntimeError("Start the runner first")
+        if self.awaiting_action:
+            raise RuntimeError("Resume the pending boundary first")
+        if external and (count != 1 or not self.control):
+            raise ValueError("External stepping requires one controlled tick")
         if not isinstance(count, int) or count < 1:
             raise ValueError("Expected a positive step count")
         try:
@@ -232,23 +238,46 @@ class Runner:
                     self.observation = self.observer.sample(self.time, rows, lights)
                     self.observation_ms = 1000 * (time.perf_counter() - start)
                     self.metrics.update(self.time, self.dt, events, rows, lights)
-                    if self.control:
-                        self.green_ended = self.control.advance(self, subscribed)
-                    elif self.analytics:
-                        switch = self.conn.trafficlight.getSubscriptionResults("center")[tc.TL_NEXT_SWITCH]
-                        self.green_ended = lights.green is not None and switch == self.time
-                    if self.analytics:
-                        start = time.perf_counter()
-                        self.analytics.update(rows)
-                        self.analytics_ms = 1000 * (time.perf_counter() - start)
-                    if self.mode == "visual":
-                        start = time.perf_counter()
-                        self.visual = self._visual(rows)
-                        self.visual_ms = 1000 * (time.perf_counter() - start)
+                    if (external and self.observation.signal.green and
+                            self.observation.signal.green_s >= self.timing.minimum and
+                            self.time % self.timing.interval == 0 and subscribed is not None):
+                        self._pending = (subscribed, rows, lights)
+                    else:
+                        self._finish_sample(subscribed, rows, lights)
             return self.observation
         except BaseException:
             self.close()
             raise
+
+    def resume(self, proposal=AUTO):
+        """Finish a deferred proposal before any further SUMO motion."""
+        if not self.conn or self._pending is None:
+            raise RuntimeError("No pending decision")
+        sample, self._pending = self._pending, None
+        try:
+            self._finish_sample(*sample, proposal)
+        except BaseException:
+            self.close()
+            raise
+
+    @property
+    def awaiting_action(self):
+        return self._pending is not None
+
+    def _finish_sample(self, subscribed, rows, lights, proposal=AUTO):
+        if self.control:
+            self.green_ended = self.control.advance(self, subscribed, proposal)
+        elif self.analytics:
+            switch = self.conn.trafficlight.getSubscriptionResults("center")[tc.TL_NEXT_SWITCH]
+            self.green_ended = lights.green is not None and switch == self.time
+        if self.analytics:
+            start = time.perf_counter()
+            self.analytics.update(rows)
+            self.analytics_ms = 1000 * (time.perf_counter() - start)
+        if self.mode == "visual":
+            start = time.perf_counter()
+            self.visual = self._visual(rows)
+            self.visual_ms = 1000 * (time.perf_counter() - start)
 
     def _event(self, *args, **kwargs):
         if not self.conn or not self.runtime:
@@ -296,6 +325,7 @@ class Runner:
         return self.start()
 
     def close(self):
+        self._pending = None
         if not self.tmp:
             return
         try:

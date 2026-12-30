@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 3.5 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 4.1 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -15,7 +15,8 @@ Phases 0 through 3.5 are complete. The [live dashboard](docs/dashboard.md) consu
 | 3.3 | Adaptive pressure and delay | [Aggregate discharge, deadline priority, component removal and matched results](docs/adaptive_controller.md) |
 | 3.4 | Live controller integration | [Decisions, supervision, paired simulations and benchmark explorer](docs/dashboard.md) with [versioned endpoints](docs/backend.md) |
 | 3.5 | Congestion diagnosis | [Matched replays, detector contrasts and experimental service budgets](docs/saturation_research.md) |
-| 4 | Reinforcement learning | Gymnasium contract tests and seeded headless DQN training through the same safety layer |
+| 4.1 | RL environment | [Gymnasium interface, reward validation, equivalence and performance](docs/rl_environment.md) |
+| 4 (remaining) | Reinforcement learning | Future seeded headless DQN experiments through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |
 | 7 | Traffic demand replay and robustness testing | Repeatable replay, demand shifts and missing observations |

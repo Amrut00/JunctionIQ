@@ -4,7 +4,14 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 3.5 complete.** Select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md), [Pressure & Delay Adaptive](docs/adaptive_controller.md) or [Saturation (experimental)](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
+**Phase 4.1 complete.** The [Gymnasium environment](docs/rl_environment.md) supports supervised external actions, a 95-value sensor vector and incremental delay rewards. This phase validates the interface with scripted policies. Training remains planned.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m junctioniq.environment --scenario heavy --seed 42 --duration 120
+```
+
+Add `--gui` to view SUMO. For the existing live dashboard, select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md), [Pressure & Delay Adaptive](docs/adaptive_controller.md) or [Saturation (experimental)](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace

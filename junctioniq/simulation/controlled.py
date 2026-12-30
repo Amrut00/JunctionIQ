@@ -5,6 +5,7 @@ from math import isfinite
 import traci.constants as tc
 
 from junctioniq.safety import Engine
+from junctioniq.safety.engine import AUTO
 
 
 def clearance(rows, expected: set, lanes: dict[str, float]) -> bool | None:
@@ -59,7 +60,7 @@ class Controlled:
         self.tls.setRedYellowGreenState("center", self.expected)
         self.verify(self.tls.getRedYellowGreenState("center"))
 
-    def advance(self, runner, rows):
+    def advance(self, runner, rows, proposal=AUTO):
         engine = self.engine
         before = engine.stage
         clear = None
@@ -70,7 +71,7 @@ class Controlled:
             if runner.metrics.teleports:
                 clear = None
         # A missing context packet is different from a valid empty subscription.
-        engine.tick(runner.observation if rows is not None else None, clear)
+        engine.tick(runner.observation if rows is not None else None, clear, proposal)
         if before != engine.stage:
             if engine.stage == "green" and clear is not True:
                 self.uncleared += 1

@@ -18,8 +18,10 @@ TOOLS = ("sumo", "sumo-gui", "netconvert", "netgenerate", "netedit")
 
 def check_packages():
     for pin in (ROOT / "requirements.txt").read_text().splitlines():
+        if not pin.strip() or pin.startswith("#"):
+            continue
         name, expected = pin.split("==")
-        importlib.import_module(name)
+        importlib.import_module(name.replace("-", "_"))
         actual = version(name)
         print(name, actual)
         if actual != expected:
