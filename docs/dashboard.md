@@ -1,4 +1,4 @@
-# Live dashboard · Phase 3.4
+# Live dashboard · Phase 3.5
 
 Use two PowerShell terminals at the repository root. The [Windows setup](../README.md) supplies the project virtual environment and SUMO 1.29.0. Development used Node 26.1.0 and npm 11.14.1. Use the committed lockfile. No additional image or font service is needed.
 
@@ -29,7 +29,7 @@ The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.
 2. Choose Heavy or U-turn heavy. Changing the scenario, seed or duration initializes a fresh paused generation for **all clients**. Apply a number with Enter or by leaving its field. Reset preserves the current configuration. Restart after the horizon starts a new run.
 3. Scroll to zoom at the pointer, drag to pan, or use the camera buttons. Reset camera restores the close junction view. Fit network includes the full approach lengths. Fullscreen expands the map. Use Escape to return. Settings toggles the north marker.
 4. Open another tab and step from either client. Refresh to rejoin the live session. Stop the backend to verify that the scene clears and the client retries. Restart the backend to receive the new generation. Failed WebSocket connection attempts can appear in the browser console while offline.
-5. Switch from Fixed Time to Vehicle Actuated or Pressure & Delay Adaptive. Each change starts a fresh paused extended-network generation for all viewers, retaining scenario, seed, duration and playback speed. At completion, accept the export prompt to download JSON before replacement. Declining offers a second confirmation to discard. Use Report for CSV.
+5. Switch from Fixed Time to Vehicle Actuated, Pressure & Delay Adaptive or Saturation (experimental). Each change starts a fresh paused extended-network generation for all viewers, retaining scenario, seed, duration and playback speed. At completion, accept the export prompt to download JSON before replacement. Declining offers a second confirmation to discard. Use Report for CSV.
 
 ## Controller decisions
 
@@ -38,6 +38,7 @@ Fixed Time shows the scheduled indication, elapsed time and actual countdown. Fo
 Open **Controller decisions** on the map. The timestamp on a proposal can differ from the live clock. Compare the request, acceptance, applied action and stage change. An accepted request starts yellow. Release of the next green requires a separate clearance check. The fixed program shows scheduled phases only.
 
 - **Vehicle Actuated** shows the most recent green evaluation, stop-line presence, passage timestamp, gap and threshold, competing directions and next cyclic call.
+- **Saturation (experimental)** shows the demand mode and, during competing congested service, the proposed budget and lane recovery. Expand Calculation for front counts and residual streaks. Scores explain the underlying adaptive proposal. In congestion, read the service explanation and final supervisor action. In Compare, controller changes restart the pair automatically. Apply updates seed and duration. Use Reset pair to repeat unchanged inputs.
 - **Pressure & Delay Adaptive** shows all four priorities with served and proposed labels. Expand Calculation to inspect weighted pressure, urgency and forecast, discharge and saturation. These are detector-zone scores, not probabilities. The 100 m sensor can miss upstream backlog. Sidebar queue totals include full incoming lanes.
 - **Supervision** shows service clocks, observed calls, overrides and sensor fallbacks. Tight means at most 28 s of the 90 s approach target remains, enough for one minimum green plus two normal transitions at the boundary. It is a warning, not an individual crossing deadline. Faults stop the live worker and surface an error. Reset to recover.
 - **History** opens a stable newest-first page. Use Latest to resample, Older decisions to page, and Export JSON to download the filter across the retained 4,096-event window. Pausing freezes the export population.
@@ -53,10 +54,10 @@ This tab starts two independent local SUMO simulations from identical route byte
 Run the full development matrix from the project root when results are missing or invalid.
 
 ```powershell
-.\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
+.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
 ```
 
-Reopen Benchmarks. The [backend](backend.md) checks the local metrics CSV against all 13 profiles. Filter by comparison controller, scenario, direction and measurement. Each value averages seeds 42 and 123, each run lasting 900 s. Percentages compare the two means. The safety footer sums the selected profiles' seed means. Results are preliminary. See [limitations and ablations](adaptive_controller.md). A single-scenario benchmark overwrites the local matrix and makes this tab unavailable until the full command is rerun.
+Reopen Benchmarks. The [backend](backend.md) checks the local metrics CSV against all 13 profiles. Filter by comparison controller, scenario, direction and measurement. Each value averages seeds 42 and 123, each run lasting 900 s. Percentages compare the two means. The safety footer sums the selected profiles' seed means. Results are preliminary. See [Phase 3.5 results and limitations](saturation_research.md). If only the older complete Phase 3.3 file exists, the explorer offers its four arms.
 
 ## Phase 3.4 browser measurements
 
@@ -83,7 +84,7 @@ After upgrading, restart the backend and reinstall frontend dependencies with th
 5. Open Traffic. Select an approach, set a rate, inject 10 or 25, stop and resume arrivals. Check that other approaches keep moving. Leave the timestamp blank for immediate requests or schedule a double-rate 60 s surge at a future half-second boundary inside the horizon. Check the confirmation, event history and final status. A past timestamp should fail. Pending injections must wait for safe insertion.
 6. Pause and open Report. Download JSON and CSV and compare summary.crossed, intersection.stops and the event list. CSV uses path,value rows with dotted keys, zero-based array indices and blank nulls. Exports use the displayed snapshot. Let the run finish and refresh to confirm retention. Export before resetting. Reset should clear events, records, selection and charts for all tabs.
 
-See [populations and measurement limits](metrics.md). Traffic controls change demand only and apply to all three live controllers.
+See [populations and measurement limits](metrics.md). Traffic controls change demand only and apply to all four live controllers.
 
 ## Phase 2.2.3 review
 

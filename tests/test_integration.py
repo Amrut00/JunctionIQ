@@ -14,12 +14,12 @@ from test_backend import receive, rejected
 def test_controller_stream_reset_and_runtime():
     with server() as c:
         catalog = c.request("scenarios")["controllers"]
-        assert [k["id"] for k in catalog if k["live"]] == ["native", "actuated", "adaptive"]
+        assert [k["id"] for k in catalog if k["live"]] == ["native", "actuated", "adaptive", "saturation"]
         gen = 1
         for body in [dict(controller="cyclic"), dict(controller="other"),
                      dict(network="legacy", controller="actuated")]:
             rejected(422, c.post, "initialize", gen, **body)
-        for key in ("native", "actuated", "adaptive"):
+        for key in ("native", "actuated", "adaptive", "saturation"):
             gen = c.post("initialize", gen, controller=key, duration=60, seed=123)["generation"]
             assert c.request("simulation/config")["controller"] == key
             for op, extra in [("inject", dict(value=2)), ("pause", {}), ("resume", {}),
@@ -41,13 +41,17 @@ def test_controller_stream_reset_and_runtime():
                     assert f["remaining_s"] == 10 and "services" not in a["decisions"]
             report = c.request(f"analytics/report?generation={gen}")
             assert report["controller_id"] == key
+            if key == "saturation":
+                assert report["control"]["timing"]["interval"] == 1
+                assert a["decisions"]["policy"]["policy"]["mode"] in {"low", "moderate", "concentrated", "congested"}
             page = c.request(f"analytics/decisions?generation={gen}&limit=1")
             assert len(page["rows"]) == 1
             if key != "native":
                 assert page["rows"][0]["time_s"] == report["control"]["decisions"][-1]["time_s"]
                 assert page["more"]
             with Runner(network="extended", seed=123, duration=60, analytics=True,
-                        events=c.request("simulation/events"), controller_factory=REGISTRY[key].factory) as r:
+                        events=c.request("simulation/events"), timing=REGISTRY[key].timing,
+                        controller_factory=REGISTRY[key].factory) as r:
                 r.step(20)
                 assert report["summary"] == r.metrics.summary()
             status = c.post("reset", gen)
@@ -56,10 +60,12 @@ def test_controller_stream_reset_and_runtime():
             assert status["controller"] == key and status["time_s"] == 0
 
 
-def test_pair_matches_direct_and_closes():
+@pytest.mark.parametrize("controller", ["adaptive", "saturation"])
+def test_pair_matches_direct_and_closes(controller):
     pair = Pair()
     try:
-        first = json.loads(pair.start("isolated", 42, 60, "native", "adaptive"))
+        first = json.loads(pair.start("isolated", 42, 60, "native", controller))
+        assert pair.arms[1][1].control.engine.cfg.interval == REGISTRY[controller].timing.interval
         children = [r.proc for _, r, _, _ in pair.arms]
         assert len({p.pid for p in children}) == 2
         for _ in range(120):
@@ -100,8 +106,14 @@ def test_results_validation():
         path.write_text("controller,scenario\nnative,wrong\n")
         with pytest.raises((KeyError, ValueError)):
             results(path)
+    from junctioniq.api.research import STUDY
+    if STUDY.exists():
+        study = results(STUDY)
+        heavy = next(r for r in study["rows"] if r["metric"] == "crossed"
+                     and r["scenario"] == "heavy" and r["side"] == "total")
+        assert heavy["saturation"] == 637.5 and heavy["adaptive"] == 603
     if RESULTS.exists():
-        data = results()
+        data = results(RESULTS)
         assert data["seeds"] == [42, 123]
         row = next(r for r in data["rows"] if r["metric"] == "crossed"
                    and r["scenario"] == "balanced" and r["side"] == "total")

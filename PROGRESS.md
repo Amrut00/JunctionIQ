@@ -1,4 +1,12 @@
-# Phase 3.4 complete
+# Phase 3.5 complete
+
+[Congestion diagnosis and experimental service budgets](docs/saturation_research.md) records the hypotheses, commands, matched tables, failure cases and limitations. Ran benchmarks.congestion, benchmarks.saturation --contrasts and benchmarks.saturation --workers 5. Replayed two legal holds. Rechecked all 520 common baseline rows excluding runtime. In the 160-episode main study the experimental arm reduced mean heavy delay from 125.119 to 110.952 s and near saturation from 58.562 to 50.922 s versus Phase 3.3. Low and imbalance matched. U-turn-heavy results varied by seed and removing lane recovery improved the mean. Fixed time remains default.
+
+Initial lane tuples on Flow triggered scalar validation during development. Moved them to Approach and restarted the matrix with the original validator. A boundary miss in replay accounting required measuring the missed-green prefix before the intervention. The dashboard now skips redundant Apply requests after controller selection to avoid exhausting the two comparison slots.
+
+Environment and pip checks passed. Ran `-m pytest -q --tb=short` (171 passed) and `-m benchmarks.safety` (22 cases matched Phase 3.4 excluding timing). Frontend npm test (16), typecheck, lint and build passed. Headless Chrome exercised heavy live decisions, experimental comparison stepping, redundant Apply and benchmark selection against disposable local servers. Review the tradeoffs before any Phase 4 work. No RL work started.
+
+## Phase 3.4 complete
 
 Integrated [three live controllers, decision history, supervision, matched comparison and benchmarks](docs/dashboard.md). The single live owner retains native fixed time by default. Controller changes create fresh paused generations. [Compare](docs/backend.md) owns a separate lockstep pair per connection. Local benchmark loading checks demand hashes and rejects partial matrices. No controller weights, simulation physics, safety settings or benchmark definitions changed.
 

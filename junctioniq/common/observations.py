@@ -45,6 +45,8 @@ class Approach:
     lane_queues: tuple[int, ...]
     detection: Detection | None = None
     flow: Flow | None = None
+    lane_discharges: tuple[int, ...] = ()
+    lane_saturated: tuple[bool, ...] = ()
 
 
 @dataclass(frozen=True)

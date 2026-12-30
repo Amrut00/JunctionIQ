@@ -5,6 +5,7 @@ from typing import Callable
 from junctioniq.controllers import Action, Controller
 from junctioniq.controllers.actuated import VehicleActuated, successors
 from junctioniq.controllers.adaptive import Adaptive, AdaptiveConfig
+from junctioniq.controllers.saturation import SaturationAware
 from junctioniq.safety import Timing
 
 
@@ -29,12 +30,13 @@ class Entry:
     config: dict
     diagnostics: tuple[str, ...]
     live: bool = True
+    timing: Timing = Timing()
 
     def public(self, key):
         supervised = self.factory is not None
         return dict(id=key, name=self.name, description=self.description, category=self.category,
                     networks=["extended"] if supervised else ["extended", "legacy"],
-                    supervised=supervised, timing=asdict(Timing()) if supervised else None,
+                    supervised=supervised, timing=asdict(self.timing) if supervised else None,
                     config=self.config, diagnostics=self.diagnostics, live=self.live)
 
 
@@ -45,6 +47,9 @@ REGISTRY = {
                       "responsive", VehicleActuated, dict(gap_s=3), ("gap", "presence", "service")),
     "adaptive": Entry("Pressure & Delay Adaptive", "Balance queue pressure, waiting and arrivals.",
                       "responsive", Adaptive, asdict(AdaptiveConfig()), ("scores", "flow", "service")),
+    "saturation": Entry("Saturation (experimental)", "Saturation-Aware Adaptive. Protect productive greens under sustained competing demand.",
+                        "experimental", SaturationAware, asdict(AdaptiveConfig()),
+                        ("scores", "flow", "service", "budget"), timing=Timing(interval=1)),
     "cyclic": Entry("Supervised Cyclic", "Skip empty directions after 20 seconds of green.",
                     "research", Cyclic, dict(green=20), ("service",), False),
 }

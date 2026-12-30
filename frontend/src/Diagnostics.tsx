@@ -276,6 +276,18 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 									{last && p && (
 										<>
 											<h3>Detector zone · 100 m · {last.time_s} s</h3>
+											{p.mode && (
+												<p>
+													Demand · {readable(p.mode)}{" "}
+													{p.budget_s != null && (
+														<>
+															{" "}
+															· Service budget {p.budget_s} s{" "}
+															{p.lane_recovery && " · Lane recovery"}
+														</>
+													)}
+												</p>
+											)}
 											{p.scores ? (
 												<>
 													<table>
@@ -337,7 +349,10 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 													</table>
 													<details>
 														<summary>
-															Calculation · switch threshold {number(p.penalty)}
+															Calculation ·{" "}
+															{p.budget_s != null
+																? `service budget ${p.budget_s} s`
+																: `switch threshold ${number(p.penalty)}`}
 														</summary>
 														{sides.map((k) => {
 															const v = p.scores?.[k];
@@ -363,7 +378,16 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 																			.join(" + ")}{" "}
 																		· {readable(v.state)} · productive{" "}
 																		{v.productive_s} s · saturated{" "}
-																		{v.saturated_s} s
+																		{v.saturated_s} s{" "}
+																		{v.lane_discharge && (
+																			<>
+																				<br />
+																				Lanes 0 / 1 / 2 · crossings in 10 s{" "}
+																				{v.lane_discharge.join(" / ")} ·
+																				residual streak{" "}
+																				{v.residual?.join(" / ")}
+																			</>
+																		)}
 																	</p>
 																)
 															);

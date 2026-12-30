@@ -18,6 +18,9 @@ SIDES = ("total", *DIRECTIONS)
 RESULTS = Path(__file__).resolve().parents[2] / "outputs/adaptive/metrics.csv"
 
 
+STUDY = RESULTS.parents[1] / "saturation/primary_metrics.csv"
+
+
 class Pair:
     """One dedicated thread owns both connections and handles one request at a time."""
     def __init__(self):
@@ -38,7 +41,8 @@ class Pair:
         self.duration = duration
         for key in (a, b):
             r = self.stack.enter_context(Runner(scenario=cfg, routes=ET.fromstring(xml),
-                mode="visual", analytics=True, controller_factory=REGISTRY[key].factory))
+                mode="visual", analytics=True, controller_factory=REGISTRY[key].factory,
+                timing=REGISTRY[key].timing))
             if sha256(ET.tostring(r.routes)).hexdigest() != self.digest:
                 raise RuntimeError("Demand mismatch")
             self.arms.append((key, r, Trace(r), Decisions()))
@@ -74,8 +78,11 @@ class Pair:
         return encode(packet)
 
 
-def results(path=RESULTS):
-    """Validate the four common arms against the versioned demand generator."""
+def results(path=None):
+    """Validate either the original four-arm matrix or the expanded study."""
+    if path is None:
+        path = STUDY if STUDY.exists() else RESULTS
+    labels = tuple(k for k in REGISTRY if path == STUDY or k != "saturation")
     from benchmarks.actuated import KEYS
     rows, seen = [], set()
     expect = {(n, seed): sha256(ET.tostring(profile(n, seed, 900)[1])).hexdigest()
@@ -92,7 +99,7 @@ def results(path=RESULTS):
             raise ValueError("Incomplete columns")
         for row in reader:
             arm = row["controller"]
-            if arm not in REGISTRY:
+            if arm not in labels:
                 continue
             key = row["scenario"], int(row["seed"])
             identity = (*key, arm, row["side"])
@@ -115,6 +122,6 @@ def results(path=RESULTS):
                 if row[k] is None:
                     raise ValueError("Missing metric")
             rows.append(row)
-    if len(seen) != len(expect)*len(REGISTRY)*len(SIDES):
+    if len(seen) != len(expect)*len(labels)*len(SIDES):
         raise ValueError("Incomplete matrix")
-    return dict(seeds=[42, 123], duration=900, rows=list(comparison(rows, tuple(REGISTRY))))
+    return dict(seeds=[42, 123], duration=900, rows=list(comparison(rows, labels)))

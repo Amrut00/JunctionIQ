@@ -134,6 +134,8 @@ export interface Score {
 	discharges: number;
 	discharge_vps: number;
 	productive_s: number;
+	lane_discharge?: number[];
+	residual?: number[];
 	saturated: boolean;
 	saturated_s: number;
 	remaining_s: number | null;
@@ -154,7 +156,10 @@ export interface Decision {
 	policy?: {
 		explanation: string;
 		scores?: Record<Side, Score>;
-		penalty: number;
+		penalty: number | null;
+		mode?: string;
+		budget_s?: number;
+		lane_recovery?: boolean;
 		near: number;
 		passage_s: number | null;
 		gap_s: number;

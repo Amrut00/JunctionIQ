@@ -187,3 +187,7 @@ All 160 runs had zero collisions, teleports, uncleared handovers and unaccounted
 | Adaptive | 12 | 21 | 81.72 | 79.32 |
 
 The [22-case safety matrix](safety_validation.md) matched all prior non-latency results including 256 changes, 81 verified releases and minimum green/yellow/all-red of 10/3/6 s. In a separate deterministic four-way stress test we deliberately withheld clearance for an additional 0.5 s at a tight reservation. One unavoidable red interval reached 90.5 s. Its unblocked counterpart met the target. Both had zero avoidable misses. Clearance always takes precedence. These are simulated observations only.
+
+## Follow-up
+
+[Phase 3.5](saturation_research.md) reproduces these baselines and measures threshold taper, cadence and sensing separately. The experimental controller has its own registry ID. The original adaptive weights and timing remain unchanged.

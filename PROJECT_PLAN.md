@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 3.4 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 3.5 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Phases 0 through 3.4 are complete. The [live dashboard](docs/dashboard.md) consu
 | 3.2 | Vehicle actuation | [Detector history, gap timing and matched results](docs/vehicle_actuated.md) |
 | 3.3 | Adaptive pressure and delay | [Aggregate discharge, deadline priority, component removal and matched results](docs/adaptive_controller.md) |
 | 3.4 | Live controller integration | [Decisions, supervision, paired simulations and benchmark explorer](docs/dashboard.md) with [versioned endpoints](docs/backend.md) |
+| 3.5 | Congestion diagnosis | [Matched replays, detector contrasts and experimental service budgets](docs/saturation_research.md) |
 | 4 | Reinforcement learning | Gymnasium contract tests and seeded headless DQN training through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |

@@ -406,11 +406,11 @@ function Compare({ options }: { options: Options }) {
 				onSubmit={(e) => {
 					e.preventDefault();
 					const fields = new FormData(e.currentTarget);
-					set({
-						...config,
-						seed: Number(fields.get("seed")),
-						duration: Number(fields.get("duration")),
-					});
+					const seed = Number(fields.get("seed"));
+					const duration = Number(fields.get("duration"));
+					if (seed !== config.seed || duration !== config.duration) {
+						set({ ...config, seed, duration });
+					}
 				}}
 			>
 				<Choice
@@ -590,6 +590,7 @@ type Result = {
 	side: string;
 	metric: string;
 	native: number | null;
+	saturation?: number | null;
 	adaptive: number | null;
 	cyclic: number | null;
 	actuated: number | null;
@@ -620,7 +621,7 @@ function Bench({ options }: { options: Options }) {
 					Benchmarks.
 				</p>
 				<code>
-					.\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
+					.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
 				</code>
 			</section>
 		);
@@ -629,7 +630,7 @@ function Bench({ options }: { options: Options }) {
 	);
 	const selected = cases.filter((r) => r.metric === metric);
 	const value = (r: Result) =>
-		r[controller as "adaptive" | "actuated" | "cyclic"];
+		r[controller as "adaptive" | "actuated" | "cyclic" | "saturation"] ?? null;
 	const sum = (key: string) =>
 		cases
 			.filter((r) => r.metric === key)
@@ -649,7 +650,9 @@ function Bench({ options }: { options: Options }) {
 					title="Against fixed time"
 					items={controllers({
 						...options,
-						controllers: options.controllers.filter((c) => c.id !== "native"),
+						controllers: options.controllers.filter(
+							(c) => c.id !== "native" && c.id in rows[0],
+						),
 					})}
 					value={controller}
 					select={pick}

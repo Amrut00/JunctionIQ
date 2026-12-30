@@ -4,11 +4,11 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 3.4 complete.** Select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md) or [Pressure & Delay Adaptive](docs/adaptive_controller.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks reads the verified local Phase 3.3 matrix. Generate that matrix with the second command below if it is missing.
+**Phase 3.5 complete.** Select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md), [Pressure & Delay Adaptive](docs/adaptive_controller.md) or [Saturation (experimental)](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace
-.\.venv\Scripts\python.exe -m benchmarks.adaptive --workers 4
+.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
 ```
 
 The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks. Training and video processing remain planned.

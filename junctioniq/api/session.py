@@ -147,7 +147,7 @@ class Session:
         self.cfg, self.error = cfg, None
         routes = profile(cfg["name"], cfg["seed"], cfg["duration"])[1] if cfg["name"] == "isolated" else None
         self.runner = Runner(scenario=cfg, routes=routes, mode="visual", analytics=True, runtime=True,
-                             controller_factory=spec.factory).start()
+                             controller_factory=spec.factory, timing=spec.timing).start()
         self.decisions.sample(self.runner)
         self.runner.runtime.max_rate = 6000
         self.state = "running" if running else "paused"

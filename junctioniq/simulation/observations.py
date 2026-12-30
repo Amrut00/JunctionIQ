@@ -34,14 +34,15 @@ class History:
         self.now = self.productive = self.idle = self.absence = 0
         self.demand = self.red = self.saturation = 0
 
-    def sample(self, now, color, count, queue, extent, coverage, near, crossed):
+    def sample(self, now, color, count, queue, extent, coverage, near, by_lane):
         dt = now - self.now
         self.now = now
         green = color == "green"
+        crossed = sum(by_lane)
         if crossed:
-            self.crossings.extend([now] * crossed)
+            self.crossings.extend((now, i) for i, n in enumerate(by_lane) for _ in range(n))
             self.last = now
-        while self.crossings and self.crossings[0] <= now - 10:
+        while self.crossings and self.crossings[0][0] <= now - 10:
             self.crossings.popleft()
         self.queues.append((now, queue))
         while len(self.queues) > 1 and self.queues[1][0] <= now - 10:
@@ -85,12 +86,13 @@ class Observer:
         groups = {s: [] for s in DIRECTIONS}
         inside = set()
         near = dict.fromkeys(DIRECTIONS, 0)
-        crossed = dict.fromkeys(DIRECTIONS, 0)
+        crossed = {s: [0, 0, 0] for s in DIRECTIONS}
         fronts = {}
         for name, row in vehicles.items():
             lane = row[tc.VAR_LANE_ID]
             if lane.startswith(":") and name in self.fronts:
-                crossed[self.fronts[name]] += 1
+                origin, previous_lane = self.fronts[name]
+                crossed[origin][previous_lane] += 1
             if lane not in self.lengths:
                 continue
             length = self.lengths[lane]
@@ -106,7 +108,7 @@ class Observer:
                 if distance <= NEAR_M:
                     self.last_near[side] = now
                     near[side] += 1
-                    fronts[name] = side
+                    fronts[name] = side, int(index)
             groups[side].append((int(index), row[tc.VAR_SPEED], row[tc.VAR_WAITING_TIME],
                                  min(region, distance + row[tc.VAR_LENGTH])))
             if name not in self.seen:
@@ -121,12 +123,14 @@ class Observer:
             while events and events[0] <= now - self.window:
                 events.popleft()
             counts, queues = [0] * 3, [0] * 3
+            boundary = [False]*3
             extent = 0.0
             for index, speed, _, rear in rows:
                 counts[index] += 1
                 if speed < self.threshold:
                     queues[index] += 1
                     extent = max(extent, rear)
+                    boundary[index] |= rear >= .9*self.distance
             waits = [r[2] for r in rows]
             approaches[side] = Approach(
                 len(rows), sum(queues), sum(queues), extent,
@@ -137,5 +141,7 @@ class Observer:
                 Detection(near[side], self.last_near[side], self.last_passage[side])
                 if self.distance >= PASSAGE_M else None,
                 self.history[side].sample(now, lights.colors[side], len(rows), sum(queues),
-                                          extent, self.distance, near[side], crossed[side]))
+                                          extent, self.distance, near[side], crossed[side]),
+                tuple(sum(lane == i for _, lane in self.history[side].crossings) for i in range(3)),
+                tuple(boundary))
         return Observation(now, "sumo", True, (), approaches, lights)

@@ -111,14 +111,16 @@ class Trace:
         return result
 
 
-def run(cfg, xml, label, factory, *, extended=False):
+def run(cfg, xml, label, factory, *, extended=False, audit=None, **runner_options):
     routes = ET.fromstring(xml)
     digest = sha256(xml).hexdigest()
-    with Runner(scenario=cfg, routes=routes, controller_factory=factory, analytics=True) as r:
+    with Runner(scenario=cfg, routes=routes, controller_factory=factory, analytics=True, **runner_options) as r:
         trace = Trace(r)
         while r.time < cfg["duration"]:
             r.step()
             trace.sample(r)
+            if audit is not None:
+                audit.sample(r, trace)
         if ET.tostring(routes) != xml or len(routes) != len(r.metrics.schedule):
             raise AssertionError("Schedule changed")
         rows = [dict(scenario=cfg["name"], seed=cfg["seed"], side=s, controller=label,
@@ -143,6 +145,8 @@ def run(cfg, xml, label, factory, *, extended=False):
                 raise AssertionError("Detector ledger mismatch")
         elif cfg["seed"] == 42 and cfg["duration"] == 900:
             assert t["crossed"] == BASELINE.get(cfg["name"], t["crossed"])
+        if audit is not None:
+            audit.finish(r, rows)
         return rows
 
 
