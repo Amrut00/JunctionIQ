@@ -1,4 +1,14 @@
-# Phase 4.2 complete
+# Phase 4.3 complete
+
+Investigated the saved smoke model with `-m benchmarks.phase43 initial`. On five fixed seed-20000 profiles it chose HOLD at 1,565 of 1,571 free choices. All 152 completed greens ended under mandatory supervision. Rewards and controllers remain unchanged. See the [experiment protocol and commands](docs/dqn_phase43.md).
+
+Ran 400-step pilots with two and four CPU collectors. Four had the higher measured rate. Started one fresh run with `-m training.parallel --workers 4 --config training/phase43.json --output outputs/dqn_phase43`. A port conflict stopped collection at step 4,008. Serialized startup, added a bounded retry and continued using the same command with `--resume`. At 22,500 the restored inference output matched the inference export exactly and replay continuity passed.
+
+Finished exactly 50,000 valid transitions, 12,001 updates and 315 episodes plus four partial episodes in 1,038.64 active seconds. One startup failure, zero discarded transitions. Greedy panel delay fell from 103.40 to 66.17 s at 15,000 steps and finished at 68.30 s. Ran `-m benchmarks.phase43 final`, `-m benchmarks.phase43_report` and `-m benchmarks.phase43_audit`. All 39 matched demand hashes, 273 evaluations and full replay checks passed. On ten profiles and three validation seeds the selected network averaged 58.59 s versus 57.47 s fixed and 43.93 s saturation-aware. All 883 selected-model green endings were mandatory. See the [per-profile tables](docs/dqn_phase43_results.md). Models, checkpoints, logs and SVGs stay in `outputs/dqn_phase43/` and matched results in `outputs/dqn43_study/`.
+
+Passed `scripts/check_environment.py`, `-m pip check`, `-m pytest -q --tb=short` (201 tests), `-m benchmarks.safety` (22 cases), and a serial replay of 650 archived saturation rows excluding timings. Frontend `npm.cmd test` (16 tests), `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed. No orphan SUMO processes remained. Stop here pending a separate decision on Double DQN. No production policy or Phase 5 seed changes.
+
+## Phase 4.2 complete
 
 Implemented [standard masked DQN and local training infrastructure](docs/dqn_training.md). The environment retains its original defaults. Training enables a finite cutoff at locked time limits. Optional within-interval discounting preserves the raw cost ledger. The production dashboard and signal controllers are unchanged.
 

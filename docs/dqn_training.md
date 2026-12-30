@@ -1,5 +1,7 @@
 # Phase 4.2 · Masked Deep Q-Learning
 
+For the subsequent 50,000-transition experiment, see [Phase 4.3](dqn_phase43.md). It adds a separate parallel CPU trainer with global transition accounting, recoverable action traces and a wider validation panel. The smoke CLI and measurements below describe Phase 4.2.
+
 This offline experiment validates a standard DQN implementation with [JunctionEnv](rl_environment.md). The production dashboard, controller registry, detection distance and supervisor constraints remain unchanged. These weights have no deployment role.
 
 ## Windows PowerShell

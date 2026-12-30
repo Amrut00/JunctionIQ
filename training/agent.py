@@ -58,7 +58,7 @@ class Agent:
         masks = np.asarray(masks, dtype=bool)
         if not masks.any(axis=1).all():
             raise ValueError("Empty legal mask")
-        explore = self.rng.random(len(masks)) < epsilon if epsilon else np.zeros(len(masks), bool)
+        explore = self.rng.random(len(masks)) < epsilon if np.any(epsilon) else np.zeros(len(masks), bool)
         chosen = np.empty(len(masks), dtype=int)
         for i in np.flatnonzero(explore):
             chosen[i] = self.rng.choice(np.flatnonzero(masks[i]))

@@ -4,7 +4,7 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-**Phase 4.2 complete.** The [native PyTorch DQN](docs/dqn_training.md) uses legal actions and elapsed simulation time from the [Gymnasium environment](docs/rl_environment.md). A 3,200-transition smoke run verified the training pipeline. Full-scale training remains planned. The dashboard runs independently of PyTorch.
+The [native PyTorch DQN](docs/dqn_training.md) uses legal actions and elapsed simulation time from the [Gymnasium environment](docs/rl_environment.md). [Phase 4.3](docs/dqn_phase43.md) investigates the policy's reliance on supervision with a 50,000-transition budget and matched controller comparisons. The dashboard runs independently of PyTorch.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -20,7 +20,11 @@ Add `--gui` to view SUMO. For the existing live dashboard, select Fixed Time (de
 
 The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks.
 
-## Optional DQN smoke validation
+## Optional DQN training
+
+**Phase 4.3 complete.** Across ten matched profiles and three validation seeds, the selected model averaged 58.59 s of delay versus 57.47 s for fixed time and 43.93 s for saturation-aware control. All 883 completed greens for the selected model ended under mandatory supervision. See the [full controller tables](docs/dqn_phase43_results.md).
+
+For the parallel CPU trainer, see the [PowerShell commands for training, monitoring, resume and evaluation](docs/dqn_phase43.md#windows-reproduction). Keep generated models and experiment logs under `outputs/`. For a smaller single-environment smoke test, use the commands below.
 
 Use a fresh output directory. The [training guide](docs/dqn_training.md) covers CPU fallback, CUDA checks, TensorBoard, evaluation, resume and measured limitations.
 
