@@ -2,6 +2,8 @@
 
 The environment advances a single offline SUMO intersection. It contains no model, learning loop, replay buffer or dashboard dependency. Python 3.13.2, Gymnasium 1.4.0, NumPy 2.5.5, SUMO and TraCI 1.29.0 were used on Windows.
 
+The separate [Phase 4.4.3 expert dataset](expert_demonstrations.md) uses this unchanged 95-value format as its base. Experimental sensor-v1 adds 82 values only in the offline loader. Existing Gymnasium spaces and checkpoints remain unchanged.
+
 ## Run from the repository root
 
 ```powershell

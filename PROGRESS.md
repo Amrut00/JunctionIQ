@@ -1,3 +1,11 @@
+# Phase 4.4.3 complete
+
+Ran `-m benchmarks.expert --workers 4` with generation seed 443 and `-m benchmarks.expert_audit`. [Collection protocol and results](docs/expert_demonstrations.md) cover 590 recorded episodes and ten ordinary matched development replays in 677.60 s. All paired traces and metrics agreed. Verified 590 demand hashes, 531,000 callbacks and 73,202 legal voluntary reviews (56,513 HOLD and 16,689 SWITCH). The 600-run ceiling stopped collection below 100,000 genuine choices. The feasibility estimate had included 63,315 scheduled waits at this scale. Shards occupy 58.48 MiB under ignored outputs. No safety incidents or service breaches.
+
+On 7,335 audit choices, phase- and mask-matched nearest training rows agreed 87.93% for 95 features, 87.92% with short history and 88.14% for sensor-v1. No exact duplicate groups. Synthetic detector cases show the original representation loses review timing and productive history. Recommend testing the 177-input extension, deterministic review timing and separate switch and destination heads against simpler baselines. No imitation or RL experiment launched. Official validation and Phase 5 demand remain unused in collection.
+
+Passed `scripts/check_environment.py`, `-m pip check`, `-m benchmarks.safety` (22 cases), `-m benchmarks.preliminary` (259/649/265/309 crossings), and `-m pytest -q --tb=line` (234 passed including 17 new). Used loopback-enabled local SUMO checks after the sandbox blocked sockets. Switched the loader fixture to an isolated TemporaryDirectory after Windows denied access to pytest's shared temporary root. Existing disposable checkpoint regression tests ran as part of pytest. Frontend `npm.cmd test` (17), `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed with a bundle-size warning. Stop after Phase 4.4.3.
+
 # Phase 4.4.2 complete
 
 Implemented the [exact within-interval discounting study](docs/ddqn_phase442.md). Verified the archived configuration and identical initial weights. Ran `-m training.parallel --workers 4 --config training/phase442.json --output outputs/ddqn_phase442` once. Training took 1,104.31 s for exactly 50,000 valid transitions, 12,001 updates and 321 complete plus four partial episodes. No failures or discards. Seed-20000 monitoring chose the first minimum at 15,000 transitions (64.8773 s). The final panel scored 66.7939 s.

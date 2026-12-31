@@ -2,6 +2,8 @@
 
 **Exact discounting did not resolve HOLD collapse.** The selected AI V2.1 checkpoint reduced mean delay by 0.21 s (0.35%) relative to selected AI V2, with identical throughput, more fairness interventions and fewer voluntary switches. V5 — Congestion Aware retains Best Overall. Both Double DQN versions remain offline.
 
+The [Phase 4.4.3 demonstration audit](expert_demonstrations.md) separates scheduled waits from deliberate HOLDs. Use its measured review counts for dataset sizing.
+
 ## Research question
 
 Does discounting the individual half-second costs inside a decision interval reduce the learned preference for HOLD and improve traffic outcomes? The comparison is against [AI V2 — Double DQN](double_dqn_phase441.md). Both versions choose among the same legal actions. The primary measure is inclusive delay per due vehicle. Assess crossings, directional outcomes, safety and fairness alongside delay. Switching more frequently has no value by itself.

@@ -39,6 +39,8 @@ The AI V2.1 presentation key combines the existing `double_dqn` algorithm with `
 
 ## Optional DQN training
 
+**Phase 4.4.3 complete.** The [V5 — Congestion Aware demonstration dataset and observation audit](docs/expert_demonstrations.md) retained 73,202 voluntary decisions across 590 episodes. Ten matched replays verified unchanged behavior. Scheduled waits remain separate. The experimental 177-feature loader is offline only. Existing controllers, 95-feature observations and checkpoints remain unchanged. See the report for local generation commands and measured limitations.
+
 **Phase 4.4.2 complete.** [AI V2.1 — Double DQN Exact](docs/ddqn_phase442.md) selected the 15,000-transition checkpoint. Mean validation delay was 58.85 s versus AI V2’s 59.06 s. Only five of 885 completed greens ended voluntarily. See the [matched controller results](docs/ddqn_phase442_results.md) and [V5 expert feasibility audit](docs/ddqn_phase442.md#v5-expert-feasibility).
 
 **Phase 4.4.1.** AI V2 — Double DQN reached its panel minimum at 45,000 transitions. On the full primary study it averaged 59.06 s of delay versus 58.59 s for AI V1 — DQN and 60.29 s for legal-HOLD. Of 37 voluntary endings, 34 occurred in low traffic. See the [experiment](docs/double_dqn_phase441.md) and [matched results](docs/double_dqn_phase441_results.md).
