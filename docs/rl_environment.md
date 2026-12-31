@@ -4,6 +4,8 @@ The environment advances a single offline SUMO intersection. It contains no mode
 
 The separate [Phase 4.4.3 expert dataset](expert_demonstrations.md) uses this unchanged 95-value format as its base. Experimental sensor-v1 adds 82 values only in the offline loader. Existing Gymnasium spaces and checkpoints remain unchanged.
 
+[AI V3 — Expert Guided](expert_guided_ai.md) uses the offline Runner and the same supervisor. It has its own supervised checkpoints and no changes to the Gymnasium interface.
+
 ## Run from the repository root
 
 ```powershell

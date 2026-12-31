@@ -1,3 +1,13 @@
+# Phase 4.4.4 complete
+
+Verified the existing demonstration manifest, 58,451 training, 7,416 development and 7,335 audit choices. Ran `-m training.imitation train` once and `-m training.imitation inspect` with project Python. Six supervised fits took 206.70 s. Development macro-F1 selected A epochs 19/11, B 10/23 and C 10/20 for seeds 42/123. All stored checkpoints reproduced their selected scores. No RL fine-tuning or dataset regeneration.
+
+Ran `-m benchmarks.imitation --workers 4`. The first development round matched all 9,000 sensor vectors and timers, pending masks and traffic checks in replay. Independent development on both seeds averaged 44.35/43.86/43.65 s for A/B/C. Selected C, AI V3 — Expert Guided, on development evidence. Keep both initializations offline.
+
+Completed 60 development and 234 validation/diagnostic student runs in the same evaluation command (395.2 s through the last result including ten replays and archive verification). Checked all 468 historical cases. Ran `-m benchmarks.imitation_report`. [Report](docs/expert_guided_ai.md) and [tables](docs/expert_guided_results.md) show primary mean delay 44.67/43.82/44.06 s versus V5 at 43.93 s. B was the validation leader but its two seeds straddled V5. C retained the best audit SWITCH F1 and development result. No student safety incidents or deadline violations. C disagreed on 241/2,532 legal shadow comparisons. Future work should address missed switches on student states. Stop here.
+
+Passed `scripts/check_environment.py`, `-m pip check`, `-m benchmarks.safety` (22), `-m benchmarks.preliminary` (259/649/265/309 crossings), `-m benchmarks.phase441_regression` (650 historical rows excluding timing and presentation), and `-m pytest -q --tb=line` (245 passed). Frontend `npm.cmd test` (17), typecheck, lint and build passed with the existing chunk-size warning. No Phase 5 seeds or live-controller registration. All experiment artifacts stay in ignored outputs.
+
 # Phase 4.4.3 complete
 
 Ran `-m benchmarks.expert --workers 4` with generation seed 443 and `-m benchmarks.expert_audit`. [Collection protocol and results](docs/expert_demonstrations.md) cover 590 recorded episodes and ten ordinary matched development replays in 677.60 s. All paired traces and metrics agreed. Verified 590 demand hashes, 531,000 callbacks and 73,202 legal voluntary reviews (56,513 HOLD and 16,689 SWITCH). The 600-run ceiling stopped collection below 100,000 genuine choices. The feasibility estimate had included 63,315 scheduled waits at this scale. Shards occupy 58.48 MiB under ignored outputs. No safety incidents or service breaches.
