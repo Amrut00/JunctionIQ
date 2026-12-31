@@ -1,3 +1,9 @@
+# Phase 4.4.6 complete
+
+Recorded [qualification gates and checkpoint choice](docs/independent_qualification.md) before running new demand. Selected B-123 using Phase 4.4.5 delay, worst direction and fairness. Verified both frozen checkpoint digests and screened historical seed fields for 20020–20029. Started `-m benchmarks.qualification --workers 8` for 109 demand cases shared by six arms, including three diagnostic profiles on the first three seeds. Independent mode updates the original causal encoder without consulting the V5-derived schedule.
+
+Finished 654 runs in 504.11 s. Ran `-m benchmarks.qualification_report`. [Tables](docs/independent_qualification_results.md) show 44.609 vs 46.227 s, a 3.50% reduction with paired 95% interval −2.258 to −1.034 s. B-123 alone improved 2.08%. All gates passed without supervised breaches. Missed greens and transition time increased. The sandbox blocked the real SUMO reset check, then all 75 targeted pytest cases and 22 safety cases passed with local loopback enabled (commands in the report). No controller, training, safety or frontend code changed. Stop at qualification. Dashboard integration remains future work.
+
 # Phase 4.4.5 complete
 
 Screened previous seed records. Fixed the [protocol](docs/expert_guided_refinement.md) before expanded comparisons. Ran `-m training.aggregation` with the existing demonstration manifest and frozen B/C models. Retained 20,000 examples after 162 complete episodes in 267.12 s (1,719 disagreements). The deterministic last block contributed only through row 20,000. Ran `-m training.refinement train` and `-m training.refinement inspect`. Exactly four fits took 271.37 s with 457 updates/check and selected intervals 9/13 for B and 21/16 for C. No additional training.
