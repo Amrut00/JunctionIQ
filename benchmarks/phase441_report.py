@@ -6,10 +6,10 @@ from statistics import fmean
 
 import numpy as np
 
-from junctioniq.common.catalog import BEST, DELAY_S, NAMES, badges, display, winner
+from junctioniq.common.catalog import BEST, DELAY_S, badges, display, winner
 from junctioniq.common.observations import DIRECTIONS
 from training.config import SCENARIOS
-from .phase43 import STUDY, PROFILES, export
+from .phase43 import BASE, STUDY, PROFILES, export
 from .phase43_report import METRICS, read, differences
 from .phase441 import ROOT, ARMS, SEEDS, MODELS, inputs, case_path
 
@@ -23,7 +23,7 @@ RATES = {"hold_pct": ("free_holds", "choices"), "optional_hold_pct": ("eligible_
 LABELS = ("HOLD %", "Optional HOLD %", "Voluntary %", "Supervised %", "Forced %", "Agreement %")
 
 
-def validate_case(rows, name, seed, arm, digest):
+def validate_case(rows, name, seed, arm, digest, models=MODELS):
     if len(rows) != 5 or [r["side"] for r in rows] != ["total", *DIRECTIONS]:
         raise ValueError("Missing or duplicate approach")
     for r in rows:
@@ -34,7 +34,7 @@ def validate_case(rows, name, seed, arm, digest):
         raise ValueError("Unsafe or inconsistent run")
     if t["green_s"] + t["transition_s"] != 900:
         raise ValueError("Wrong duration")
-    if arm in MODELS or arm == "legal_hold":
+    if arm in models or arm == "legal_hold":
         if t["decisions"] != t["opportunities"] or not 0 <= t["agreed"] <= t["decisions"]:
             raise ValueError("Invalid decision count")
 
@@ -49,37 +49,37 @@ def verify_archived(rows, archived):
                 raise ValueError((r["scenario"], r["seed"], r["controller"], k, v, r.get(k)))
 
 
-def load_cases():
+def load_cases(*, models=MODELS, arms=ARMS, locate=case_path):
     archived = {(r["scenario"], int(r["seed"]), r["controller"], r["side"]): r
                 for r in read(STUDY, "final")}
-    hashes = {k: sha256(p.read_bytes()).hexdigest() for k, p in MODELS.items()}
+    hashes = {k: sha256(p.read_bytes()).hexdigest() for k, p in models.items()}
     results, decisions = [], []
     for cfg, xml in inputs():
         name, seed = cfg["name"], cfg["seed"]
-        case = {arm: json.loads(case_path(name, seed, arm).read_text(encoding="utf8")) for arm in ARMS}
+        case = {arm: json.loads(locate(name, seed, arm).read_text(encoding="utf8")) for arm in arms}
         for arm, data in case.items():
             rows = data["rows"]
-            validate_case(rows, name, seed, arm, sha256(xml).hexdigest())
+            validate_case(rows, name, seed, arm, sha256(xml).hexdigest(), models)
             if data["model"] != hashes.get(arm):
                 raise ValueError("Stale checkpoint")
-            if arm not in ("double_best", "double_final", "legal_hold"):
+            if arm in (*BASE, "best", "final"):
                 verify_archived(rows, archived)
             t = rows[0]
             t["worst_wait_s"] = max(r["mean_wait_s"] for r in rows[1:] if r["mean_wait_s"] is not None)
-            if arm in MODELS or arm == "legal_hold":
+            if arm in models or arm == "legal_hold":
                 t["same_signals"] = int(data["signals"] == case["legal_hold"]["signals"])
                 if len(data["choices"]) != t["eligible"]:
                     raise ValueError("Incomplete decision trace")
-            if arm in MODELS:
+            if arm in models:
                 decisions.extend(dict(scenario=name, seed=seed, controller=arm, **r)
                                  for r in data["choices"])
             results.extend(rows)
     return results, decisions
 
 
-def aggregate(rows: list[dict]) -> dict:
+def aggregate(rows: list[dict], measures=MEASURES) -> dict:
     result = {}
-    for k in MEASURES:
+    for k in measures:
         values = [r[k] for r in rows if r.get(k) is not None]
         result[k] = fmean(values) if values else None
     for key, (a, b) in RATES.items():
@@ -90,7 +90,7 @@ def aggregate(rows: list[dict]) -> dict:
     return result
 
 
-def summarize(results):
+def summarize(results, references=REFERENCES, measures=MEASURES):
     totals = [r for r in results if r["side"] == "total"]
     groups = defaultdict(list)
     for r in totals:
@@ -100,14 +100,14 @@ def summarize(results):
         category = "primary" if profile in SCENARIOS else "shift"
         groups[category, "all", arm].append(r)
         groups[category, seed, arm].append(r)
-    summary = {key: dict(scenario=key[0], seed=key[1], controller=key[2], **aggregate(rows))
+    summary = {key: dict(scenario=key[0], seed=key[1], controller=key[2], **aggregate(rows, measures))
                for key, rows in groups.items()}
     deltas = []
     for (name, seed, arm), r in summary.items():
-        for ref in REFERENCES:
+        for ref in references:
             if arm == ref:
                 continue
-            for k in (*MEASURES, *RATES):
+            for k in (*measures, *RATES):
                 value, baseline = r[k], summary[name, seed, ref][k]
                 delta, pct = differences(value, baseline)
                 deltas.append(dict(scenario=name, seed=seed, controller=arm, reference=ref,
@@ -140,20 +140,20 @@ def number(x):
     return "—" if x is None else f"{x:.2f}"
 
 
-def table(summary, name, seed="all"):
-    rows = [summary[name, seed, arm] for arm in ARMS]
-    lines = ["| Metric | "+" | ".join(map(display, ARMS))+" |", "| --- |"+" ---: |"*len(ARMS)]
-    for k, label in {**MEASURES, **dict(zip(RATES, LABELS))}.items():
+def table(summary, name, seed="all", arms=ARMS, measures=MEASURES):
+    rows = [summary[name, seed, arm] for arm in arms]
+    lines = ["| Metric | "+" | ".join(map(display, arms))+" |", "| --- |"+" ---: |"*len(arms)]
+    for k, label in {**measures, **dict(zip(RATES, LABELS))}.items():
         lines.append("| "+label+" | "+" | ".join(number(r[k]) for r in rows)+" |")
     return lines
 
 
-def direction_table(results):
+def direction_table(results, arms=ARMS):
     lines = ["## Primary outcomes by approach", "",
              "Each cell shows delay per due vehicle (s), mean cumulative wait per inserted vehicle (s) "
              "and crossings. The three values average the 30 primary runs.", "",
              "| Policy | North | East | South | West |", "| --- | ---: | ---: | ---: | ---: |"]
-    for arm in ARMS:
+    for arm in arms:
         cells = []
         for side in DIRECTIONS:
             subset = [r for r in results if r["scenario"] in SCENARIOS and r["side"] == side
@@ -195,22 +195,22 @@ def branch_tables():
     return lines
 
 
-def report(summary, qrows, results):
+def comparison_lines(summary, qrows, results, arms, protocol, measures):
     lines = ["# Matched validation by profile and seed", "",
-             "See the [protocol and interpretation](double_dqn_phase441.md). Each profile averages "
+             f"See the [protocol and interpretation]({protocol}). Each profile averages "
              "three seeds. Each seed averages ten primary profiles. Rates pool events. Dashes mean "
              "unavailable or undefined. Optional HOLD requires both HOLD and a legal switch.", ""]
     for name in ("primary", *SCENARIOS, "shift", *[p for p in PROFILES if p not in SCENARIOS]):
-        lines.extend(["## "+name.replace("_", " ").capitalize(), "", *table(summary, name), ""])
+        lines.extend(["## "+name.replace("_", " ").capitalize(), "", *table(summary, name, "all", arms, measures), ""])
     for seed in SEEDS:
-        lines.extend([f"## Primary profiles at seed {seed}", "", *table(summary, "primary", seed), ""])
+        lines.extend([f"## Primary profiles at seed {seed}", "", *table(summary, "primary", seed, arms, measures), ""])
     lines += ["## Delay per due vehicle by matched case (s)", "",
-              "| Profile | Seed | "+" | ".join(map(display, ARMS))+" |", "| --- | --- |"+" ---: |"*len(ARMS)]
+              "| Profile | Seed | "+" | ".join(map(display, arms))+" |", "| --- | --- |"+" ---: |"*len(arms)]
     for name in PROFILES:
         for seed in SEEDS:
-            cells = [number(summary[name, seed, a]["mean_inclusive_s"]) for a in ARMS]
+            cells = [number(summary[name, seed, a]["mean_inclusive_s"]) for a in arms]
             lines.append(f"| {name} | {seed} | "+" | ".join(cells)+" |")
-    lines += ["", *direction_table(results)]
+    lines += ["", *direction_table(results, arms)]
     lines += ["", "## HOLD advantage in reward units", "",
               "Only choices with HOLD and a legal switch contribute. Profiles without such choices are omitted.",
               "", "| Policy | Profile | n | Mean HOLD Q | Mean best switch Q | Mean switch Q | P05 | P25 | P50 | P75 | P95 |",
@@ -219,6 +219,11 @@ def report(summary, qrows, results):
         if r["urgency"] == "all":
             cells = [number(r[k]) for k in ("q_hold", "q_best", "q_mean", "p05", "p25", "p50", "p75", "p95")]
             lines.append(f"| {display(r['controller'])} | {r['scenario']} | {r['n']} | "+" | ".join(cells)+" |")
+    return lines
+
+
+def report(summary, qrows, results):
+    lines = comparison_lines(summary, qrows, results, ARMS, "double_dqn_phase441.md", MEASURES)
     lines.extend(["", *branch_tables()])
     (ROOT/"results.md").write_text("\n".join(lines).rstrip()+"\n", encoding="utf8")
 
@@ -233,9 +238,9 @@ def main():
     report(summary, qrows, results)
     for arm in ARMS:
         print(display(arm), number(summary["primary", "all", arm]["mean_inclusive_s"]), badges(arm))
-    assert set(DELAY_S) == set(NAMES)
     scores = {}
-    for key, score in DELAY_S.items():
+    for key in (*BASE, "dqn", "double_dqn"):
+        score = DELAY_S[key]
         arm = {"dqn": "best", "double_dqn": "double_best"}.get(key, key)
         scores[key] = summary["primary", "all", arm]["mean_inclusive_s"]
         assert round(scores[key], 2) == score

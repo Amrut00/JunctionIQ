@@ -1,3 +1,13 @@
+# Phase 4.4.2 complete
+
+Implemented the [exact within-interval discounting study](docs/ddqn_phase442.md). Verified the archived configuration and identical initial weights. Ran `-m training.parallel --workers 4 --config training/phase442.json --output outputs/ddqn_phase442` once. Training took 1,104.31 s for exactly 50,000 valid transitions, 12,001 updates and 321 complete plus four partial episodes. No failures or discards. Seed-20000 monitoring chose the first minimum at 15,000 transitions (64.8773 s). The final panel scored 66.7939 s.
+
+Ran `-m benchmarks.phase442 --workers 4 --evaluate-only`, `-m benchmarks.phase442 --report-only` and `-m benchmarks.phase442_diagnostics`. All 78 new evaluations completed. Checked 390 historical cases, 39 demand hashes, 374 historical half-step returns, all 50,000 exact rewards and raw operational balances. [Results](docs/ddqn_phase442_results.md) show 58.85 s for AI V2.1 versus 59.06 s for AI V2. Supervision rose to 880/885 endings. All five voluntary switches occurred in low traffic. V5 remains Best Overall at 43.93 s. No supervised service violations. The V5 feasibility check timed ten seed-42 episodes in 40.04 s and kept aggregate counts only.
+
+Passed `scripts/check_environment.py`, `-m pip check`, `-m benchmarks.safety` (22 cases), `-m benchmarks.preliminary` (259/649/265/309 crossings) and `-m benchmarks.phase441_regression` (650 matching development rows). Corrected two initial test assumptions about directional yellow labels and masked HOLDs. Python `-m pytest -q --tb=short -k "not test_ranking_uses_measured_delay"` passed 216 tests. After measurement `-m pytest tests/test_catalog.py -q` passed three including the deferred ranking check, covering 217 distinct tests. Frontend `npm.cmd test` (17), typecheck, lint and build passed with a bundle-size warning.
+
+All training and evaluation artifacts stay in ignored outputs. Stop at Phase 4.4.2. Assess V5 label ambiguity before any separately authorized pretraining. Phase 5 seeds remain unused.
+
 # Phase 4.4.1 complete
 
 Implemented [AI V2 — Double DQN](docs/double_dqn_phase441.md), preserving AI V1 — DQN and the original reward, timing and training schedule. Verified archived configuration and every initial weight tensor. Ran exactly once with `-m training.parallel --workers 4 --config training/phase441.json --output outputs/ddqn_phase441`. In 1,340.37 active seconds the learner completed 50,000 valid transitions, 12,001 updates and 320 episodes plus four partial episodes. Zero failures or discards. Monitoring delay fell from 103.40 to 64.51 s at 45,000 and finished at 65.01 s.

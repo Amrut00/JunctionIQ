@@ -625,7 +625,7 @@ function Validation({ options }: { options: Options }) {
 	if (!study) return null;
 	return (
 		<details className="validation">
-			<summary>Phase 4.4.1 · Matched validation ranking</summary>
+			<summary>Phase 4.4.2 · Matched validation ranking</summary>
 			<p>
 				{study.criterion} AI results use selected checkpoints and are offline
 				only.

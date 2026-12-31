@@ -76,7 +76,8 @@ def audit(root, matrix=None):
     assert abs(best["mean_inclusive_s"]-progress["best"]) < 1e-8
     final = {"best": best["step"], "final": agent.steps}
     if cfg.algorithm == "double_dqn":
-        final = {"double_"+k: v for k, v in final.items()}
+        prefix = "exact_" if cfg.exact else "double_"
+        final = {prefix+k: v for k, v in final.items()}
     for data, checkpoints in ((read(STUDY, "initial"), {"initial": 0}),
                               (matrix if matrix is not None else read(STUDY, "final"), final)):
         seen = set()

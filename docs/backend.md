@@ -41,7 +41,7 @@ Invoke-RestMethod "$base/simulation/stop?generation=$g" -Method Post
 
 ## Controller selection and execution
 
-The additive `validation` object on GET /scenarios lists the ranking criterion and published means in seconds. Its rows are presentation metadata. Only entries in `controllers` with `live=true` can initialize a shared session. Neither learning algorithm has a registered controller factory. Reports retain `controller_id` and use the versioned display name in `controller`. See the [catalog](../README.md#controller-catalog).
+The additive `validation` object on GET /scenarios lists the ranking criterion and published means in seconds. Its rows are presentation metadata. Only entries in `controllers` with `live=true` can initialize a shared session. All learning variants remain offline. The `double_dqn_exact` validation key denotes AI V2.1 — Double DQN Exact, which uses the same algorithm identifier as AI V2. Reports retain `controller_id` and use the versioned display name in `controller`. See the [catalog](../README.md#controller-catalog).
 
 GET /scenarios returns controller IDs, names, badges, categories, descriptions, supported networks, default parameters, diagnostic fields, live availability and supervisor timing. Choose `native` (default), `actuated`, `adaptive` or experimental `saturation` (one-second proposals) in POST /simulation/initialize. The research-only `cyclic` ID is accepted for comparison. The server rejects unknown IDs and controlled legacy requests before replacing the current runner. Each accepted change creates a fresh generation and retains playback speed. The browser resubmits the scenario, seed and horizon. No endpoint accepts raw actions or changes policy weights.
 

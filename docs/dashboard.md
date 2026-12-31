@@ -33,9 +33,9 @@ The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.
 
 ## Controller names and validation
 
-Version numbers show development order. The live dropdown retains V1, V3, V4 and V5. V2 is available in Compare and Benchmarks. The [controller catalog](../README.md#controller-catalog) maps IDs to names. AI V1 — DQN and AI V2 — Double DQN appear only in offline results. Compare exports keep the original IDs in config and add names and badges in controllers. Decision and report exports retain IDs alongside display names.
+Version numbers show development order. The live dropdown retains V1, V3, V4 and V5. V2 is available in Compare and Benchmarks. The [controller catalog](../README.md#controller-catalog) maps IDs to names. AI V1 — DQN, AI V2 — Double DQN and AI V2.1 — Double DQN Exact appear only in offline results. Compare exports keep the original IDs in config and add names and badges in controllers. Decision and report exports retain IDs alongside display names.
 
-Expand **Phase 4.4.1 · Matched validation ranking** in Benchmarks for the published validation results. Best Overall uses the lowest mean inclusive delay per due vehicle, averaging seeds 20000–20002 and then the ten primary profiles equally. Selected AI checkpoints enter this ranking. The badge stays fixed when filtering the separate development table. Latest denotes development order within each family. Experimental indicates research status, including V5.
+Expand **Phase 4.4.2 · Matched validation ranking** in Benchmarks for the published validation results. Best Overall uses the lowest mean inclusive delay per due vehicle, averaging seeds 20000–20002 and then the ten primary profiles equally. Selected AI checkpoints enter this ranking. The badge stays fixed when filtering the separate development table. Latest denotes development order within each family. Experimental indicates research status, including V5.
 
 ## Controller decisions
 

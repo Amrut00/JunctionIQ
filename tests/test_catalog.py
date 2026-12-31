@@ -5,15 +5,15 @@ from tempfile import TemporaryDirectory
 import pytest
 
 from benchmarks.actuated import save
-from junctioniq.common.catalog import NAMES, badges, display, validation, winner
+from junctioniq.common.catalog import NAMES, badges, display, learner_key, validation, winner
 from junctioniq.controllers.registry import REGISTRY
 
 
 def test_labels_and_live_boundary():
     assert list(NAMES.values()) == ["V1 — Fixed Timer", "V2 — Smart Cyclic",
         "V3 — Traffic Responsive", "V4 — Adaptive Priority", "V5 — Congestion Aware",
-        "AI V1 — DQN", "AI V2 — Double DQN"]
-    assert set(REGISTRY) == set(NAMES) - {"dqn", "double_dqn"}
+        "AI V1 — DQN", "AI V2 — Double DQN", "AI V2.1 — Double DQN Exact"]
+    assert set(REGISTRY) == set(NAMES) - {"dqn", "double_dqn", "double_dqn_exact"}
     assert {k for k, v in REGISTRY.items() if v.live} == {"native", "actuated", "adaptive", "saturation"}
     for k, entry in REGISTRY.items():
         item = entry.public(k)
@@ -21,7 +21,12 @@ def test_labels_and_live_boundary():
         if entry.factory:
             assert entry.factory().name == item["name"]
     assert badges("native") == ["Baseline"]
-    assert badges("double_best") == ["Latest", "Experimental"]
+    assert badges("double_best") == ["Experimental"]
+    assert badges("exact_best") == ["Latest", "Experimental"]
+    assert display("exact_final") == "AI V2.1 — Double DQN Exact (final)"
+    assert learner_key("double_dqn", True) == "double_dqn_exact"
+    assert learner_key("double_dqn", False) == "double_dqn"
+    assert learner_key("dqn", True) == "dqn"
     assert badges("dqn") == ["Experimental"]
     assert display("best") == "AI V1 — DQN (best)"
     assert display("double_final") == "AI V2 — Double DQN (final)"

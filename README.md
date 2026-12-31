@@ -32,11 +32,16 @@ Versions indicate development order within each family. **Best Overall** minimiz
 | `adaptive` | V4 — Adaptive Priority | | Live and comparison |
 | `saturation` | V5 — Congestion Aware | Best Overall · Latest · Experimental | Live and comparison |
 | `dqn` | AI V1 — DQN | Experimental | Offline only |
-| `double_dqn` | AI V2 — Double DQN | Latest · Experimental | Offline only |
+| `double_dqn` | AI V2 — Double DQN | Experimental | Offline only |
+| `double_dqn_exact` | AI V2.1 — Double DQN Exact | Latest · Experimental | Offline only |
+
+The AI V2.1 presentation key combines the existing `double_dqn` algorithm with `exact=true`. It is never sent as a live controller ID.
 
 ## Optional DQN training
 
-**Phase 4.4.1 complete.** AI V2 — Double DQN reached its panel minimum at 45,000 transitions. On the full primary study it averaged 59.06 s of delay versus 58.59 s for AI V1 — DQN and 60.29 s for legal-HOLD. Of 37 voluntary endings, 34 occurred in low traffic. See the [experiment](docs/double_dqn_phase441.md) and [matched results](docs/double_dqn_phase441_results.md).
+**Phase 4.4.2 complete.** [AI V2.1 — Double DQN Exact](docs/ddqn_phase442.md) selected the 15,000-transition checkpoint. Mean validation delay was 58.85 s versus AI V2’s 59.06 s. Only five of 885 completed greens ended voluntarily. See the [matched controller results](docs/ddqn_phase442_results.md) and [V5 expert feasibility audit](docs/ddqn_phase442.md#v5-expert-feasibility).
+
+**Phase 4.4.1.** AI V2 — Double DQN reached its panel minimum at 45,000 transitions. On the full primary study it averaged 59.06 s of delay versus 58.59 s for AI V1 — DQN and 60.29 s for legal-HOLD. Of 37 voluntary endings, 34 occurred in low traffic. See the [experiment](docs/double_dqn_phase441.md) and [matched results](docs/double_dqn_phase441_results.md).
 
 **Phase 4.3.** Across ten matched profiles and three validation seeds, the selected model averaged 58.59 s of delay versus 57.47 s for V1 — Fixed Timer and 43.93 s for V5 — Congestion Aware. All 883 completed greens for the selected model ended under mandatory supervision. See the [full controller tables](docs/dqn_phase43_results.md).
 

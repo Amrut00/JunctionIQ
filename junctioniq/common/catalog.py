@@ -9,11 +9,13 @@ NAMES = {
     "saturation": "V5 — Congestion Aware",
     "dqn": "AI V1 — DQN",
     "double_dqn": "AI V2 — Double DQN",
+    "double_dqn_exact": "AI V2.1 — Double DQN Exact",
 }
-CHECKPOINTS = {"best": "dqn", "final": "dqn", "double_best": "double_dqn", "double_final": "double_dqn"}
+CHECKPOINTS = {"best": "dqn", "final": "dqn", "double_best": "double_dqn", "double_final": "double_dqn",
+               "exact_best": "double_dqn_exact", "exact_final": "double_dqn_exact"}
 # Published equal-profile validation means. The study report checks these against matched runs.
 DELAY_S = {"native": 57.47, "cyclic": 56.62, "actuated": 48.06, "adaptive": 46.53,
-           "saturation": 43.93, "dqn": 58.59, "double_dqn": 59.06}
+           "saturation": 43.93, "dqn": 58.59, "double_dqn": 59.06, "double_dqn_exact": 58.85}
 CRITERION = ("Best Overall uses the lowest mean inclusive delay per due vehicle across ten equally "
              "weighted profiles and validation seeds 20000–20002. Versions indicate development order.")
 
@@ -25,6 +27,11 @@ def winner(scores: dict[str, float]) -> str:
 
 
 BEST = winner(DELAY_S)
+
+
+def learner_key(algorithm: str, exact: bool) -> str:
+    """Presentation only. Exact discounting does not change the algorithm ID."""
+    return "double_dqn_exact" if algorithm == "double_dqn" and exact else algorithm
 
 
 def display(key: str) -> str:
@@ -44,9 +51,9 @@ def badges(key: str) -> list[str]:
         labels.append("Baseline")
     if family == BEST and (key == family or key.endswith("best")):
         labels.append("Best Overall")
-    if family in ("saturation", "double_dqn"):
+    if family in ("saturation", "double_dqn_exact"):
         labels.append("Latest")
-    if family in ("saturation", "dqn", "double_dqn"):
+    if family in ("saturation", "dqn", "double_dqn", "double_dqn_exact"):
         labels.append("Experimental")
     return labels
 

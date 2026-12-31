@@ -167,7 +167,9 @@ def train(cfg: Config, root: Path, workers: int = 4, resume: bool = False,
                                 forced=int(sum(masks[j])==1), requested=action, executed=info["executed"],
                                 override=int(info["intervention"]), duration=info["elapsed_s"],
                                 bootstrap=info["bootstrap"], truncated=result[3],
-                                **({"explored": int(agent.explored[j])} if agent.audit else {}))
+                                **({"explored": int(agent.explored[j])} if agent.audit else {}),
+                                **({"raw_reward": info["undiscounted_reward"], "exact_reward": result[1]}
+                                   if cfg.exact and agent.audit else {}))
                         if summary:
                             log.row("episodes", agent.steps, worker=j, scenario=name,
                                     seed=episode["seed"], **summary)

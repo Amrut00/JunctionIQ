@@ -61,6 +61,8 @@ After the first gradient updates, the curves command writes a self-contained `cu
 
 The shared learner accepts `"algorithm": "dqn"` (AI V1 — DQN, the default for old JSON files and checkpoints) or `"algorithm": "double_dqn"` (AI V2 — Double DQN). Both CLIs accept `--algorithm dqn` and `--algorithm double_dqn` for a fresh run. Resume with the saved algorithm. Both use the same independent target network, replay and update schedule. The formulation and measurements below describe the original standard learner. See [Phase 4.4.1](double_dqn_phase441.md) for masked online selection and paired target diagnostics.
 
+[AI V2.1 — Double DQN Exact](ddqn_phase442.md) uses the same `double_dqn` algorithm and checkpoint format with `exact=true`. Every worker supplies `interval_gamma=0.995`. Replay stores the discounted interval reward. Operational reports keep undiscounted delay. The parallel action log includes raw and discounted rewards for this configuration.
+
 ## Model and update
 
 The agent reads the observation width and action count from the environment. The default MLP uses 95 inputs, ReLU hidden layers of 256, 256 and 128 units with Kaiming uniform initialization, then five unrestricted linear Q values. There is no dropout, batch normalization or softmax. The online model has 123,909 trainable parameters, or 495,636 bytes of float32 weights and biases. The independent target starts as a frozen copy. The measured model-only export with configuration was 499,845 bytes.

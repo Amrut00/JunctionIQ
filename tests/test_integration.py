@@ -17,7 +17,7 @@ def test_controller_stream_reset_and_runtime():
         assert [k["id"] for k in catalog if k["live"]] == ["native", "actuated", "adaptive", "saturation"]
         gen = 1
         for body in [dict(controller="cyclic"), dict(controller="other"),
-                     dict(controller="dqn"), dict(controller="double_dqn"),
+                     dict(controller="dqn"), dict(controller="double_dqn"), dict(controller="double_dqn_exact"),
                      dict(network="legacy", controller="actuated")]:
             rejected(422, c.post, "initialize", gen, **body)
         for key in ("native", "actuated", "adaptive", "saturation"):

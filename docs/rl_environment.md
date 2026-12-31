@@ -201,7 +201,7 @@ These are single-worker estimates for this machine and action distribution. Freq
 
 ## DQN integration and limits
 
-[AI V1 — DQN](dqn_phase43.md) and [AI V2 — Double DQN](double_dqn_phase441.md) use the same proposal and timing contract. The legal-HOLD reference selects the first valid action in index order. This differs from the earlier unmasked HOLD diagnostic.
+[AI V1 — DQN](dqn_phase43.md), [AI V2 — Double DQN](double_dqn_phase441.md) and [AI V2.1 — Double DQN Exact](ddqn_phase442.md) use the same proposal and timing contract. The legal-HOLD reference selects the first valid action in index order. This differs from the earlier unmasked HOLD diagnostic.
 
 [Phase 4.2](dqn_training.md) adds two opt-in constructor settings. `interval_gamma` weights each half-second reward from the beginning of the returned interval and retains the undiscounted value in info. `stop_at_locked_limit=True` disables bootstrapping at truncated boundaries without an eligible proposal. Both settings default to the original Phase 4.1 behavior.
 

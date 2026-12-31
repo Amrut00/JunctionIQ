@@ -31,9 +31,9 @@ def paired_initialization():
             assert all(left[k] == right[k] for k in left if k != "controller")
 
 
-def statistics(samples, actions):
+def statistics(samples, actions, root=ROOT):
     records = []
-    for source, data in (("replay", load(ROOT/"latest.pt")["replay"][1]), ("sample", samples)):
+    for source, data in (("replay", load(root/"latest.pt")["replay"][1]), ("sample", samples)):
         hold = np.asarray(data["action"]) == 0
         forced = np.asarray(data["forced"], dtype=bool)
         many = np.asarray(data["elapsed"]) > 1
@@ -51,11 +51,11 @@ def statistics(samples, actions):
                 values = np.asarray(data[k])[selected]
                 records.append(dict(source=source, group=group, metric=k,
                                     **distribution(values), mean_abs=float(np.abs(values).mean())))
-    export(ROOT/"distributions.csv", records)
+    export(root/"distributions.csv", records)
     explored = np.array([int(r["explored"]) for r in actions], bool)
     forced = np.array([int(r["forced"]) for r in actions], bool)
     hold = np.array([int(r["requested"]) == 0 for r in actions])
-    export(ROOT/"exploration.csv", [
+    export(root/"exploration.csv", [
         dict(mode=mode, status=status, n=int((x & y).sum()), holds=int((x & y & hold).sum()))
         for mode, x in (("random", explored), ("greedy", ~explored))
         for status, y in (("forced", forced), ("free", ~forced))])
@@ -71,32 +71,36 @@ def worst(rows, arm):
     return fmean(max(v) for v in by_case.values())
 
 
+def history(root):
+    updates = read(root, "updates")
+    progress = read(root, "progress")
+    validation = read(root, "validation")
+    actions = read(root, "actions")
+    durations = np.array([float(r["duration"]) for r in actions])
+    windows = []
+    for start in range(0, len(updates), 100):
+        block = updates[start:start+100]
+        windows.append(dict(step=int(block[-1]["step"]), loss=fmean(float(r["loss"]) for r in block),
+                            q=fmean(float(r["q"]) for r in block),
+                            td=fmean(float(r["target"])-float(r["q"]) for r in block)))
+    monitoring = panel(validation)
+    for row in monitoring:
+        rows = [r for r in validation if int(r["step"]) == row["step"]]
+        row["voluntary"] = 100*sum(int(r["voluntary"]) for r in rows)/sum(
+            int(r["completed_greens"]) for r in rows)
+        if "eligible" in rows[0]:
+            n = sum(int(r["eligible"]) for r in rows)
+            row["advantage"] = sum(int(r["eligible"])*float(r["hold_advantage"]) for r in rows)/n
+    return dict(updates=windows, progress=progress, validation=monitoring), durations
+
+
 def curves(samples, matrix):
     names = {key: NAMES[key] for key in ("dqn", "double_dqn")}
     charts = []
     histories = {}
     durations = {}
     for key, root in zip(names, (PRIMARY, ROOT)):
-        updates = read(root, "updates")
-        progress = read(root, "progress")
-        validation = read(root, "validation")
-        actions = read(root, "actions")
-        durations[key] = np.array([float(r["duration"]) for r in actions])
-        windows = []
-        for start in range(0, len(updates), 100):
-            block = updates[start:start+100]
-            windows.append(dict(step=int(block[-1]["step"]), loss=fmean(float(r["loss"]) for r in block),
-                                q=fmean(float(r["q"]) for r in block),
-                                td=fmean(float(r["target"])-float(r["q"]) for r in block)))
-        monitoring = panel(validation)
-        for row in monitoring:
-            rows = [r for r in validation if int(r["step"]) == row["step"]]
-            row["voluntary"] = 100*sum(int(r["voluntary"]) for r in rows)/sum(
-                int(r["completed_greens"]) for r in rows)
-            if root == ROOT:
-                n = sum(int(r["eligible"]) for r in rows)
-                row["advantage"] = sum(int(r["eligible"])*float(r["hold_advantage"]) for r in rows)/n
-        histories[key] = dict(updates=windows, progress=progress, validation=monitoring)
+        histories[key], durations[key] = history(root)
     for series, field, title in (
         ("updates", "loss", "Training loss · Huber"),
         ("updates", "q", "Mean predicted Q"),

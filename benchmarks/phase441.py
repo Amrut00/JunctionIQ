@@ -94,16 +94,15 @@ class Decisions:
                                           bool(e["override"]) for e in events.values()))
 
 
-def case_path(scenario: str, seed: int, arm: str) -> Path:
-    return CASES / f"{scenario}-{seed}-{arm}.json"
+def case_path(scenario: str, seed: int, arm: str, directory: Path = CASES) -> Path:
+    return directory / f"{scenario}-{seed}-{arm}.json"
 
 
 def trial(case):
-    cfg, xml, arm = case
-    path = case_path(cfg["name"], cfg["seed"], arm)
+    cfg, xml, arm, model, path = case
     agent = None
-    if arm in MODELS:
-        agent = policy(MODELS[arm])
+    if model is not None:
+        agent = policy(model)
     elif arm == "legal_hold":
         agent = LegalHold()
     for attempt in range(2):
@@ -116,7 +115,7 @@ def trial(case):
                 raise
     data = dict(rows=rows, signals=audit.signals if audit else [],
                 choices=[r for r in audit.rows if r["eligible"]] if audit else [],
-                model=sha256(MODELS[arm].read_bytes()).hexdigest() if arm in MODELS else None)
+                model=sha256(model.read_bytes()).hexdigest() if model is not None else None)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False), encoding="utf8")
     tmp.replace(path)
@@ -135,10 +134,14 @@ def inputs():
             yield cfg, xml
 
 
-def study(arms, workers: int, resume: bool):
-    CASES.mkdir(parents=True, exist_ok=True)
-    cases = [(cfg, xml, arm) for cfg, xml in inputs() for arm in arms
-             if not resume or not case_path(cfg["name"], cfg["seed"], arm).exists()]
+def study(arms, workers: int, resume: bool, *, models=MODELS, directory: Path = CASES):
+    directory.mkdir(parents=True, exist_ok=True)
+    cases = []
+    for cfg, xml in inputs():
+        for arm in arms:
+            path = case_path(cfg["name"], cfg["seed"], arm, directory)
+            if not resume or not path.exists():
+                cases.append((cfg, xml, arm, models.get(arm), path))
     ctx = mp.get_context("spawn")
     with ProcessPoolExecutor(max_workers=workers, mp_context=ctx, initializer=phase43.initialize_pool,
                              initargs=(ctx.Lock(),)) as pool:
