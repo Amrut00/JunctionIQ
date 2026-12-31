@@ -23,6 +23,7 @@ class StudentPolicy:
         self.vector = None
         self.review = False
         self.latencies = []
+        self.last_outputs = None
 
     def observe(self, obs: Observation):
         self.vector = None
@@ -49,6 +50,7 @@ class StudentPolicy:
 
     @torch.inference_mode()
     def propose(self, mask: np.ndarray) -> tuple[int | None, str]:
+        self.last_outputs = None
         if self.vector is None or not mask.any():
             return None, "fallback"
         if mask.sum() == 1:
@@ -58,8 +60,21 @@ class StudentPolicy:
         start = perf_counter_ns()
         outputs = self.model(torch.from_numpy(self.vector[None, :self.model.width]),
                              torch.from_numpy(mask[None, :]))
+        self.last_outputs = outputs
         choice = predictions(outputs)[0].item()
         self.latencies.append((perf_counter_ns()-start)/1000)
         if not mask[choice]:
             raise RuntimeError("Masked action")
         return choice, "review" if mask[0] else "mandatory"
+
+
+class Independent(StudentPolicy):
+    """Use the base encoder only. Every eligible callback is a review."""
+    def observe(self, obs):
+        self.encoder.track(obs)
+        self.vector = None
+        self.review = True
+        if not obs.time_s % 1 and obs.signal.green and obs.signal.green_s >= 10:
+            x = self.encoder.encode(obs)
+            if x[20:84:21].all():
+                self.vector = x

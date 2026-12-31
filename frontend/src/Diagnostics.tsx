@@ -5,6 +5,26 @@ import { sides, type Frame, type Decision } from "./types.ts";
 import { Badges } from "./Badges.tsx";
 import { number, readable, download } from "./research.ts";
 
+function Scores({ decision }: { decision: Decision }) {
+	const p = decision.policy;
+	if (!p?.logits) return null;
+	return (
+		<div>
+			<small>
+				Masked logits · uncalibrated · {p.latency_us?.toFixed(1)} µs
+			</small>
+			<p>
+				{["HOLD", "SWITCH", ...sides]
+					.map(
+						(label, i) =>
+							`${label} ${p.logits?.[i]?.toFixed(2) ?? "unavailable"}`,
+					)
+					.join(" · ")}
+			</p>
+		</div>
+	);
+}
+
 function EventRow({ d }: { d: Decision }) {
 	const p = d.policy;
 	return (
@@ -30,6 +50,7 @@ function EventRow({ d }: { d: Decision }) {
 					{d.fallback && <em>{readable(d.fallback)}</em>}
 				</small>
 			)}
+			{p?.logits && <Scores decision={d} />}
 			{p?.scores && (
 				<details>
 					<summary>Priority at {d.time_s} s</summary>
@@ -276,6 +297,49 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 								can miss multiple greens.
 							</small>
 						</>
+					) : entry?.id === "expert_guided" && f.timing && d ? (
+						<>
+							<h3>Independent · B-123 · CPU · every eligible second</h3>
+							<p>
+								{readable(f.timing.stage)} ·{" "}
+								{f.timing.mandatory > 0
+									? `${f.timing.mandatory} s mandatory remaining`
+									: "Minimum met"}{" "}
+								·{" "}
+								{f.timing.reserved
+									? `Reserved ${f.timing.reserved}`
+									: `Competing cap ${f.timing.maximum} s`}{" "}
+								· No scheduled wait
+							</p>
+							{f.timing.fault && <em>{f.timing.fault}</em>}
+							<p>
+								Neural decisions {p?.neural_count ?? 0} · Voluntary switches{" "}
+								{p?.voluntary ?? 0} · Overrides{" "}
+								{(d.counts.safety ?? 0) + (d.counts.fairness ?? 0)}
+							</p>
+							{last && p?.legal && (
+								<p>
+									Mask at {last.time_s} s ·{" "}
+									{["HOLD", ...sides]
+										.map(
+											(a, i) =>
+												`${a} ${p.legal?.[i] ? "legal" : "unavailable"}`,
+										)
+										.join(" · ")}
+								</p>
+							)}
+							{d.latest && <EventRow d={d.latest} />}
+							{!d.neural ? (
+								<p>Waiting for a neural choice.</p>
+							) : (
+								d.latest?.id !== d.neural.id && (
+									<>
+										<h3>Last neural choice</h3>
+										<EventRow d={d.neural} />
+									</>
+								)
+							)}
+						</>
 					) : (
 						<>
 							{d?.meaningful ? (
@@ -300,7 +364,7 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 										Minimum {f.timing.minimum} s · competing cap{" "}
 										{f.timing.maximum} s · yellow 3 s · clearance ≥6 s
 									</small>
-									{last && p && (
+									{last && p && !p.model && (
 										<>
 											<h3>Detector zone · 100 m · {last.time_s} s</h3>
 											{p.mode && (

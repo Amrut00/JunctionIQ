@@ -1,3 +1,33 @@
+# Phase 4.5 complete
+
+Integrated the frozen [AI V3.1-B — Expert Guided](docs/dashboard.md#restore-the-qualified-model) in Simulation and Compare. The shared independent policy keeps causal 95-feature inputs, one-second eligible reviews and the same action mask and supervisor. Each run owns its encoder. Only frozen CPU weights are shared. Fixed Timer remains the default. No training, weight publication or reserved evaluation seeds.
+
+Ran `.\.venv\Scripts\python.exe -m benchmarks.live_ai` with SUMO 1.29.0, extended network, 0.5 s steps, seed 20020, 900 s per arm without warm-up or drain. This audit also needs the original local outputs/imitation445/round.json for direct qualification provenance. Dashboard rolling departures matched pre-generated XML. All six pairs matched every decision and transition, directional and total traffic metrics, service histories and clearance checks. The comparison omits controller labels, added diagnostic metadata and elapsed compute times. Local measurements in outputs/live45.json took 137.92 s for 12 episodes.
+
+| Scenario | Both delay (s/due) | Crossed | Peak queue | Fairness overrides | Safety overrides | Neural calls |
+|---|---:|---:|---:|---:|---:|---:|
+| Balanced | 25.898 | 288 | 20 | 0 | 0 | 147 |
+| Heavy | 127.422 | 669 | 161 | 0 | 0 | 288 |
+| Directional imbalance | 34.526 | 333 | 34 | 3 | 0 | 168 |
+| Sudden surge | 38.642 | 352 | 50 | 1 | 0 | 168 |
+| U-turn heavy | 93.416 | 346 | 86 | 0 | 0 | 284 |
+| Isolated | 3.354 | 341 | 14 | 0 | 6 | 7 |
+
+Live inference through selection averaged 525.34 µs across 1,062 calls. No collisions, teleports, uncleared transitions, unaccounted vehicles or avoidable service breaches. The six safety overrides occurred under isolated demand. Heavy congestion still produces long individual waits. This single-seed replay checks equivalence. See [development results](docs/independent_qualification_results.md) for performance across seeds.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pytest tests/test_live_ai.py tests/test_integration.py tests/test_safety.py tests/test_controlled.py tests/test_equity.py tests/test_backend.py tests/test_qualification.py tests/test_catalog.py -q --basetemp=outputs/pytest45full
+& $py -m benchmarks.safety
+Set-Location frontend
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
+```
+
+69 Python tests passed after moving pytest temp storage under outputs to avoid a Windows permission error. All five comparison pairings passed. Safety ran 22 cases. All 18 frontend tests, type checking, lint and build passed with a Vite chunk size warning. Headless Chrome verified 20× playback, masked logits, history JSON, report JSON/CSV downloads, matched Compare and inline qualification after fixing an overlay. Local screenshots are outputs/45-live.png, outputs/45-compare.png and outputs/45-bench.png. Verified cleanup and disabled selection without PyTorch or valid weights. Stopped here pending separate evaluation authorization.
+
 # Phase 4.4.6 complete
 
 Recorded [qualification gates and checkpoint choice](docs/independent_qualification.md) before running new demand. Selected B-123 using Phase 4.4.5 delay, worst direction and fairness. Verified both frozen checkpoint digests and screened historical seed fields for 20020–20029. Started `-m benchmarks.qualification --workers 8` for 109 demand cases shared by six arms, including three diagnostic profiles on the first three seeds. Independent mode updates the original causal encoder without consulting the V5-derived schedule.

@@ -25,7 +25,7 @@ from junctioniq.environment import ACTIONS, Hold
 from junctioniq.safety import Timing
 from junctioniq.simulation.actuated import PROFILES
 from junctioniq.simulation.runner import Runner
-from training.student import StudentPolicy
+from training.student import Independent, StudentPolicy
 
 ROOT = Path("outputs/qualification446")
 SEEDS = tuple(range(20020, 20030))
@@ -65,18 +65,6 @@ def inputs():
     for seed in SEEDS:
         for name in PROFILES if seed in SEEDS[:3] else PROFILES[:10]:
             yield demand(name, seed)
-
-
-class Independent(StudentPolicy):
-    """Use the base encoder only. Every eligible callback is a review."""
-    def observe(self, obs):
-        self.encoder.track(obs)
-        self.vector = None
-        self.review = True
-        if not obs.time_s % 1 and obs.signal.green and obs.signal.green_s >= 10:
-            x = self.encoder.encode(obs)
-            if x[20:84:21].all():
-                self.vector = x
 
 
 def student_run(cfg, xml, arm):

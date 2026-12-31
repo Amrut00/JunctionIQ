@@ -11,6 +11,7 @@ from junctioniq.common.observations import DIRECTIONS
 from junctioniq.controllers.registry import REGISTRY
 from junctioniq.simulation.actuated import PROFILES, profile
 from junctioniq.simulation.runner import Runner
+from . import qualified
 from .diagnostics import Decisions, fleet
 from .session import encode
 
@@ -33,16 +34,18 @@ class Pair:
         self.arms.clear()
 
     def start(self, scenario, seed, duration, a, b):
-        if a == b or a not in REGISTRY or b not in REGISTRY or scenario not in PROFILES:
+        if a == b or a not in qualified.CONTROLLERS or b not in qualified.CONTROLLERS or scenario not in PROFILES:
             raise ValueError("Choose two distinct controllers and a known scenario")
+        if qualified.KEY in (a, b):
+            qualified.weights()
         cfg, routes = profile(scenario, seed, duration)
         xml = ET.tostring(routes)
         self.digest = sha256(xml).hexdigest()
         self.duration = duration
         for key in (a, b):
             r = self.stack.enter_context(Runner(scenario=cfg, routes=ET.fromstring(xml),
-                mode="visual", analytics=True, controller_factory=REGISTRY[key].factory,
-                timing=REGISTRY[key].timing))
+                mode="visual", analytics=True, controller_factory=qualified.CONTROLLERS[key].factory,
+                timing=qualified.CONTROLLERS[key].timing))
             if sha256(ET.tostring(r.routes)).hexdigest() != self.digest:
                 raise RuntimeError("Demand mismatch")
             self.arms.append((key, r, Trace(r), Decisions()))
@@ -52,7 +55,7 @@ class Pair:
         result = []
         for key, r, trace, decisions in self.arms:
             if self.seq:
-                r.step()
+                qualified.advance(r)
                 trace.sample(r)
             if r.time != self.seq*.5:
                 raise RuntimeError("Comparison clocks diverged")
@@ -67,6 +70,8 @@ class Pair:
             result.append(dict(controller=key, time_s=r.time, vehicles=fleet(r),
                                signal=r.visual["signal"], remaining_s=r.visual["remaining_s"],
                                decision=dict(time_s=event.get("time_s"), applied=event.get("applied"),
+                                   policy=event.get("policy") if key == qualified.KEY else None,
+                                   requested=event.get("requested"), override=event.get("override"),
                                    text=event.get("policy", {}).get("explanation", ""),
                                    execution=event.get("explanation", "Awaiting first evaluation")),
                                metrics=metrics))

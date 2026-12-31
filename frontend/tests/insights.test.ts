@@ -73,3 +73,30 @@ test("simulation time, long waits and fixed occupancy bands", () => {
 	assert.notEqual(band(0.4), band(0.39));
 	assert.notEqual(band(0.75), band(0.74));
 });
+
+test("decision exports retain neural scores, mask and execution", () => {
+	const report = {
+		control: {
+			decisions: [
+				{
+					requested: "HOLD",
+					applied: "HOLD",
+					policy: {
+						logits: [1, -2, null],
+						legal: [true, false],
+						latency_us: 123,
+					},
+				},
+			],
+		},
+	};
+	const result = csv(JSON.parse(JSON.stringify(report)));
+	for (const key of [
+		"requested",
+		"applied",
+		"policy.logits.1",
+		"policy.legal.1",
+		"policy.latency_us",
+	])
+		assert.ok(result.includes(`control.decisions.0.${key}`));
+});

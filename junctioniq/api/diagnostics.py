@@ -29,7 +29,7 @@ class Decisions:
         self.rows = deque(maxlen=4096)
         self.phase = None
         self.serial = 0
-        self.policy = None
+        self.policy = self.neural = None
         self.meaningful = None
 
     def sample(self, r):
@@ -48,6 +48,8 @@ class Decisions:
                                                        if detail["demand"][s]), None))
             if detail and detail.get("approach"):
                 self.policy = event
+                if detail.get('logits'):
+                    self.neural = event
         else:
             if phase == self.phase:
                 return
@@ -68,7 +70,7 @@ class Decisions:
         data = dict(latest=self.rows[-1] if self.rows else None, meaningful=self.meaningful)
         if r.control:
             e = r.control.engine
-            data.update(policy=self.policy, counts=dict(e.counts), fault=e.fault,
+            data.update(neural=self.neural, policy=self.policy, counts=dict(e.counts), fault=e.fault,
                         target=e.cfg.target, services={s: dict(asdict(h), present=s in e.service.demand)
                                                        for s, h in e.service.history.items()})
         return data

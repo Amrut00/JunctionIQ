@@ -168,7 +168,7 @@ export function Controls({ session: s }: { session: Session }) {
 			<label title="Changing controller starts a fresh paused episode for everyone">
 				Controller
 				<div className="choice policyChoice">
-					<div className="policyTags" title={options?.validation?.criterion}>
+					<div className="policyTags" title={selected?.description}>
 						<Badges labels={selected?.badges} />
 					</div>
 					<select
@@ -183,10 +183,16 @@ export function Controls({ session: s }: { session: Session }) {
 						}
 					>
 						{options?.controllers
-							.filter((c) => c.live)
+							.filter((c) => c.live || c.unavailable)
 							.map((c) => (
-								<option title={c.description} key={c.id} value={c.id}>
+								<option
+									disabled={!!c.unavailable}
+									title={c.unavailable ?? c.description}
+									key={c.id}
+									value={c.id}
+								>
 									{c.name}
+									{c.unavailable && ` · ${c.unavailable}`}
 								</option>
 							))}
 					</select>

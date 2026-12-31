@@ -11,8 +11,7 @@ from time import monotonic
 from junctioniq.simulation.runner import Runner
 from junctioniq.simulation.demand import load, presets
 from junctioniq.simulation.actuated import PROFILES, profile
-from junctioniq.common.catalog import badges
-from junctioniq.controllers.registry import REGISTRY
+from . import qualified
 from .diagnostics import Decisions, fleet, timing
 
 SCENARIOS = PROFILES
@@ -136,9 +135,14 @@ class Session:
                 logging.exception("SUMO close failed")
 
     def initialize(self, cfg, running, controller):
-        spec = REGISTRY.get(controller)
+        spec = qualified.CONTROLLERS.get(controller)
         if not spec or not spec.live or spec.factory and cfg["network"] != "extended":
             raise Problem(422, "Unsupported controller or network")
+        if controller == qualified.KEY:
+            try:
+                qualified.weights()
+            except qualified.Unavailable as exc:
+                raise Problem(422, str(exc)) from exc
         self.controller = controller
         self.decisions = Decisions()
         self.release()
@@ -156,7 +160,7 @@ class Session:
         self.deadline = monotonic() + .5 / self.speed
 
     def advance(self):
-        self.runner.step()
+        qualified.advance(self.runner)
         self.time = self.runner.time
         self.decisions.sample(self.runner)
         if self.time >= self.cfg["duration"]:
@@ -186,7 +190,7 @@ class Session:
                 return dict(a.records.view(a, **args), generation=self.generation)
             if name == "report":
                 return dict(a.records.report(a), generation=self.generation, controller_id=self.controller,
-                            badges=badges(self.controller))
+                            badges=qualified.live_badges(self.controller))
             return dict(generation=self.generation, samples=[
                 point for point in a.records.series if point["time_s"] > args["after"]])
         if name == "stop":

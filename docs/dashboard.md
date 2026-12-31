@@ -1,6 +1,24 @@
-# Live dashboard · Phase 3.5
+# Live dashboard · Phase 4.5
 
-[AI V3.1-B and AI V3.1-C](expert_guided_refinement.md) are offline refinement experiments only. The recommendation for further qualification does not enable either checkpoint for live control.
+V1 — Fixed Timer is the default Baseline. V5 — Congestion Aware is Best Rule-Based. AI V3.1-B — Expert Guided is the Recommended AI for the extended SUMO network. All other learners stay offline.
+
+## Restore the qualified model
+
+Install the normal dashboard dependencies below first. With the server stopped, use a trusted private backup of the original Phase 4.4.5 file. Substitute its folder for D:\Backup. The project PyTorch build also works on CPU. If installing PyTorch only for this dashboard, the CPU wheel suffices.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+$dest = 'outputs/imitation445/B-123'
+New-Item -ItemType Directory -Force $dest
+Copy-Item 'D:\Backup\outputs\imitation445\B-123\best.pt' $dest
+Get-FileHash "$dest/best.pt" -Algorithm SHA256
+```
+
+Expected SHA-256 is `b01402a2c1fc8de274ccf68f94a610b2298bbdea8b6fd70ecd91877e1469412a` (500565 bytes). Git excludes weights. A fresh clone alone cannot supply them. Without the exact file or compatible PyTorch, AI selection is disabled with a reason. Restart the server and refresh after restoration.
+
+Select AI in Simulation, choose Heavy and play at 20×. Open Controller decisions after 10 simulated seconds. Check the timestamp of the last neural choice against the current restrictions. The hierarchical heads show uncalibrated HOLD/SWITCH and direction logits. Masked choices have no score. A single legal action bypasses inference. A compulsory switch can still require a neural destination. History exports JSON and Report exports JSON or CSV. Pause, inject traffic or start a surge, resume and reset to clear session state.
+
+In Compare, select AI against V1 or V5, Apply and step both. Check the common demand hash. Benchmarks lists [development qualification](independent_qualification_results.md) separately from historical studies. The selected checkpoint averaged 44.913 s delay and 1341.20 veh/h. The independent two-model mean was 44.609 s. These results cover seeds 20020–20029 and exclude final evaluation.
 
 [AI V3 — Expert Guided](expert_guided_ai.md) is an offline supervised research model. Its A, B and C experiment identifiers stay outside the live registry. The existing Phase 4.4.2 validation panel remains a historical snapshot.
 
@@ -37,9 +55,9 @@ The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.
 
 ## Controller names and validation
 
-Version numbers show development order. The live dropdown retains V1, V3, V4 and V5. V2 is available in Compare and Benchmarks. The [controller catalog](../README.md#controller-catalog) maps IDs to names. AI V1 — DQN, AI V2 — Double DQN and AI V2.1 — Double DQN Exact appear only in offline results. Compare exports keep the original IDs in config and add names and badges in controllers. Decision and report exports retain IDs alongside display names.
+Version numbers show development order. The live dropdown includes V1, V3, V4, V5 and optional AI V3.1-B. V2 is available in Compare and Benchmarks. The [controller catalog](../README.md#controller-catalog) maps IDs to names. AI V1 — DQN, AI V2 — Double DQN and AI V2.1 — Double DQN Exact appear only in offline results. Compare exports keep the original IDs in config and add names and badges in controllers. Decision and report exports retain IDs alongside display names.
 
-Expand **Phase 4.4.2 · Matched validation ranking** in Benchmarks for the published validation results. Best Overall uses the lowest mean inclusive delay per due vehicle, averaging seeds 20000–20002 and then the ten primary profiles equally. Selected AI checkpoints enter this ranking. The badge stays fixed when filtering the separate development table. Latest denotes development order within each family. Experimental indicates research status, including V5.
+Expand **Phase 4.4.2 · Matched validation ranking** in Benchmarks for the published validation results. Best Overall uses the lowest mean inclusive delay per due vehicle, averaging seeds 20000–20002 and then the ten primary profiles equally. Selected AI checkpoints enter this ranking. The badge stays fixed when filtering the separate development table. Latest denotes development order within each family. Historical badges describe that study.
 
 ## Controller decisions
 
@@ -94,7 +112,7 @@ After upgrading, restart the backend and reinstall frontend dependencies with th
 5. Open Traffic. Select an approach, set a rate, inject 10 or 25, stop and resume arrivals. Check that other approaches keep moving. Leave the timestamp blank for immediate requests or schedule a double-rate 60 s surge at a future half-second boundary inside the horizon. Check the confirmation, event history and final status. A past timestamp should fail. Pending injections must wait for safe insertion.
 6. Pause and open Report. Download JSON and CSV and compare summary.crossed, intersection.stops and the event list. CSV uses path,value rows with dotted keys, zero-based array indices and blank nulls. Exports use the displayed snapshot. Let the run finish and refresh to confirm retention. Export before resetting. Reset should clear events, records, selection and charts for all tabs.
 
-See [populations and measurement limits](metrics.md). Traffic controls change demand only and apply to all four live controllers.
+See [populations and measurement limits](metrics.md). Traffic controls change demand only and apply to all live controllers.
 
 ## Phase 2.2.3 review
 

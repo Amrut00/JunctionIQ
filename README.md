@@ -11,7 +11,7 @@ The [AI V1 — DQN](docs/dqn_training.md) uses legal actions and elapsed simulat
 .\.venv\Scripts\python.exe -m junctioniq.environment --scenario heavy --seed 42 --duration 120
 ```
 
-Add `--gui` to view SUMO. For the existing live dashboard, select V1 — Fixed Timer (default), [V3 — Traffic Responsive](docs/vehicle_actuated.md), [V4 — Adaptive Priority](docs/adaptive_controller.md) or [V5 — Congestion Aware](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
+Add `--gui` to view SUMO. For live simulation, select V1 — Fixed Timer (default), [V3 — Traffic Responsive](docs/vehicle_actuated.md), [V4 — Adaptive Priority](docs/adaptive_controller.md), [V5 — Congestion Aware](docs/saturation_research.md) or the optional [AI V3.1-B — Expert Guided](docs/dashboard.md#restore-the-qualified-model) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace
@@ -22,7 +22,7 @@ The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection 
 
 ## Controller catalog
 
-Versions indicate development order within each family. **Best Overall** minimizes mean inclusive delay per due vehicle across ten equally weighted primary profiles and three matched validation seeds. The [study](docs/double_dqn_phase441.md) compares selected AI checkpoints, excludes distribution shifts from ranking and reports fairness separately. Latest means newest in the family.
+Versions indicate development order within each family. The historical Phase 4.4.2 badge **Best Overall** minimizes mean inclusive delay per due vehicle across ten equally weighted primary profiles and three matched validation seeds. The [study](docs/double_dqn_phase441.md) compares selected AI checkpoints, excludes distribution shifts from ranking and reports fairness separately. Latest means newest in the family.
 
 | ID | Display name | Badges | Availability |
 | --- | --- | --- | --- |
@@ -30,7 +30,8 @@ Versions indicate development order within each family. **Best Overall** minimiz
 | `cyclic` | V2 — Smart Cyclic | | Comparison only |
 | `actuated` | V3 — Traffic Responsive | | Live and comparison |
 | `adaptive` | V4 — Adaptive Priority | | Live and comparison |
-| `saturation` | V5 — Congestion Aware | Best Overall · Latest · Experimental | Live and comparison |
+| `saturation` | V5 — Congestion Aware | Best Rule-Based | Live and comparison |
+| `expert_guided` | AI V3.1-B — Expert Guided | Recommended AI | Live and comparison with local B-123 |
 | `dqn` | AI V1 — DQN | Experimental | Offline only |
 | `double_dqn` | AI V2 — Double DQN | Experimental | Offline only |
 | `double_dqn_exact` | AI V2.1 — Double DQN Exact | Latest · Experimental | Offline only |
@@ -39,7 +40,9 @@ The AI V2.1 presentation key combines the existing `double_dqn` algorithm with `
 
 ## Optional DQN training
 
-**Phase 4.4.6 complete.** [Independent AI V3.1-B qualification](docs/independent_qualification.md) selected the frozen B-123 checkpoint for future simulator dashboard integration. Independent reviews reduced delay by 3.50% versus scheduled reviews across both initializations. [Matched results](docs/independent_qualification_results.md) include individual timing and fairness tradeoffs. Dashboard options and defaults remain unchanged.
+**Phase 4.5 complete.** Simulation and Compare support frozen B-123 on CPU. V1 remains the default. [Restore the optional checkpoint](docs/dashboard.md#restore-the-qualified-model) and inspect masked logits, execution and supervisor interventions in Controller decisions. Six matched dashboard replays reproduced the direct policy. The deployed checkpoint averaged 44.913 s inclusive delay on the earlier development panel. Phase 5 remains pending.
+
+**Phase 4.4.6 complete.** [Independent AI V3.1-B qualification](docs/independent_qualification.md) selected the frozen B-123 checkpoint for future simulator dashboard integration. Independent reviews reduced delay by 3.50% versus scheduled reviews across both initializations. [Matched results](docs/independent_qualification_results.md) include individual timing and fairness tradeoffs. Phase 4.5 adds the selected checkpoint.
 
 **Phase 4.4.5 complete.** The [AI V3 robustness and aggregation study](docs/expert_guided_refinement.md) tested ten new paired demand seeds across ten primary profiles. Original B had the lowest mean delay (46.89 s). The prespecified selection rule recommends AI V3.1-B (47.05 s) for further offline qualification based on fairness, initialization consistency and compact inputs. Aggregation did not establish a delay improvement. See [confidence intervals and regression tables](docs/expert_refinement_results.md). Dashboard availability and defaults are unchanged.
 
@@ -216,7 +219,7 @@ Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.2
 ## Planned architecture
 
 - Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
-- Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Learning policies run offline only.
+- Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Only the qualified B-123 learning policy is available for live simulation.
 - The Gymnasium environment supports headless PyTorch DQN experiments and reproducible evaluation.
 - FastAPI streams SUMO state over WebSockets to the React dashboard. The simulation worker controls the clock independently of browser rendering.
 

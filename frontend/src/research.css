@@ -10,6 +10,8 @@
 	white-space: nowrap;
 	font-weight: 600;
 }
+.policyBadge[data-badge="Recommended AI"],
+.policyBadge[data-badge="Best Rule-Based"],
 .policyBadge[data-badge="Best Overall"] {
 	color: #81f3c3;
 	background: #103d35;
@@ -28,6 +30,9 @@
 }
 .policyTags:not(:empty) {
 	margin-top: 0.15rem;
+}
+.research .validation[open] {
+	position: static;
 }
 .validation {
 	cursor: pointer;

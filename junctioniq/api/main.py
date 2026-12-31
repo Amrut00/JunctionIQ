@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import logging
 
 from junctioniq.common.catalog import validation
-from junctioniq.controllers.registry import REGISTRY
+from . import qualified
 from .research import Pair, results
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
@@ -129,9 +129,9 @@ async def health():
 
 
 @app.get("/scenarios")
-async def scenarios():
+def scenarios():
     return dict(scenarios=SCENARIOS, validation=validation(),
-                controllers=[v.public(k) for k, v in REGISTRY.items()], speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
+                controllers=qualified.catalog(), speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
 
 
 @app.get("/simulation/{resource}")
@@ -202,9 +202,9 @@ async def decisions(generation: Generation, kind: Literal[
 @app.get("/benchmarks")
 def benchmarks():
     try:
-        return results()
+        return dict(results(), qualification=qualified.QUALIFICATION)
     except (OSError, ValueError, TypeError, KeyError, OverflowError):
-        return dict(rows=[], error="Full matched results unavailable or invalid.")
+        return dict(rows=[], qualification=qualified.QUALIFICATION, error="Full matched results unavailable or invalid.")
 
 
 @app.get("/analytics/{resource}")
@@ -277,6 +277,9 @@ async def compare(socket: WebSocket):
                 frame = await submit(worker, pair.snapshot)
         except (WebSocketDisconnect, OSError):
             pass
+        except qualified.Unavailable as exc:
+            with suppress(RuntimeError, OSError):
+                await socket.close(code=1008, reason=str(exc))
         except (TimeoutError, ValueError):
             with suppress(RuntimeError, OSError):
                 await socket.close(code=1008, reason="Invalid comparison or idle timeout")

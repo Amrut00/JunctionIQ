@@ -51,12 +51,13 @@ type Packet = {
 function controllerLabel(options: Options, id: string) {
 	const { name, badges } = controllerInfo(options, id);
 	return (
-		<span title={options.validation?.criterion}>
+		<span title={options.controllers.find((c) => c.id === id)?.description}>
 			{name} <Badges labels={badges} />
 		</span>
 	);
 }
 function Choice({
+	disabled,
 	title,
 	value,
 	select,
@@ -66,6 +67,7 @@ function Choice({
 	value: string;
 	select: (value: string) => void;
 	items: Record<string, string>;
+	disabled?: string;
 }) {
 	return (
 		<label>
@@ -76,7 +78,7 @@ function Choice({
 				onChange={(e) => select(e.target.value)}
 			>
 				{Object.entries(items).map(([id, label]) => (
-					<option key={id} value={id}>
+					<option key={id} value={id} disabled={id === disabled}>
 						{label}
 					</option>
 				))}
@@ -87,7 +89,12 @@ function Choice({
 const choices = (ids: readonly string[]) =>
 	Object.fromEntries(ids.map((v) => [v, readable(v)]));
 const controllers = (options: Options) =>
-	Object.fromEntries(options.controllers.map((c) => [c.id, c.name]));
+	Object.fromEntries(
+		options.controllers.map((c) => [
+			c.id,
+			c.unavailable ? `${c.name} · ${c.unavailable}` : c.name,
+		]),
+	);
 const directions = choices(["total", ...sides]);
 function Canvas({ scene }: { scene: Scene }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -222,6 +229,7 @@ function Analytics({
 				},
 				time_s: data.time_s,
 				demand_sha256: data.hash,
+				decisions: data.arms.map((a) => a.decision),
 				metrics,
 			},
 			"comparison",
@@ -435,12 +443,14 @@ function Compare({ options }: { options: Options }) {
 				<Choice
 					title="A"
 					items={controllers(options)}
+					disabled={options.controllers.find((c) => c.unavailable)?.id}
 					value={config.a}
 					select={(a) => set({ ...config, a })}
 				/>
 				<Choice
 					title="B"
 					items={controllers(options)}
+					disabled={options.controllers.find((c) => c.unavailable)?.id}
 					value={config.b}
 					select={(b) => set({ ...config, b })}
 				/>
@@ -653,8 +663,47 @@ function Validation({ options }: { options: Options }) {
 		</details>
 	);
 }
+type Qualified = {
+	name: string;
+	delay_s: number;
+	veh_h: number;
+	wait95_s: number;
+};
+function Qualification({ rows }: { rows: Qualified[] }) {
+	if (!rows.length) return null;
+	return (
+		<details className="validation" open>
+			<summary>Phase 4.4.6 · Development qualification · AI V3.1-B</summary>
+			<p>
+				100 matched cases · 10 profiles × 10 seeds · 900 s each. Final
+				evaluation pending. Only B-123 independent is used live.
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th>Controller or timing</th>
+						<th>Inclusive delay (s)</th>
+						<th>veh/h</th>
+						<th>P95 wait (s)</th>
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((r) => (
+						<tr key={r.name}>
+							<td>{r.name}</td>
+							<td>{r.delay_s.toFixed(3)}</td>
+							<td>{r.veh_h.toFixed(2)}</td>
+							<td>{r.wait95_s.toFixed(3)}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</details>
+	);
+}
 function Bench({ options }: { options: Options }) {
-	const [rows, set] = useState<Result[]>(),
+	const [qualified, qualify] = useState<Qualified[]>([]),
+		[rows, set] = useState<Result[]>(),
 		[scenario, filter] = useState("all"),
 		[side, choose] = useState("total"),
 		[metric, measure] = useState("mean_inclusive_s"),
@@ -663,7 +712,10 @@ function Bench({ options }: { options: Options }) {
 		const a = new AbortController();
 		fetch(`${api}/benchmarks`, { signal: a.signal })
 			.then((r) => r.json())
-			.then((x) => set(x.rows ?? []))
+			.then((x) => {
+				qualify(x.qualification ?? []);
+				set(x.rows ?? []);
+			})
 			.catch(() => {
 				if (!a.signal.aborted) set([]);
 			});
@@ -673,8 +725,9 @@ function Bench({ options }: { options: Options }) {
 	if (!rows.length)
 		return (
 			<section className="lab research">
+				<Qualification rows={qualified} />
 				<Validation options={options} />
-				<h2>Development results unavailable</h2>
+				<h2>Local rule-based results unavailable</h2>
 				<p>
 					From the project root run this PowerShell command and reopen
 					Benchmarks.
@@ -697,6 +750,7 @@ function Bench({ options }: { options: Options }) {
 	const up = delta(metric, 0, 0).up;
 	return (
 		<div className="lab research bench">
+			<Qualification rows={qualified} />
 			<Validation options={options} />
 			<div className="line">
 				<h2>Development benchmarks</h2>

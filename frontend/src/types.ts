@@ -126,6 +126,7 @@ export interface Controller {
 	name: string;
 	description: string;
 	live: boolean;
+	unavailable?: string;
 	supervised: boolean;
 	config: Record<string, number>;
 }
@@ -159,6 +160,14 @@ export interface Decision {
 	override: string | null;
 	fallback?: string;
 	policy?: {
+		model?: string;
+		interval_s?: number;
+		reason?: string;
+		logits?: (number | null)[];
+		legal?: boolean[];
+		latency_us?: number;
+		neural_count?: number;
+		voluntary?: number;
 		explanation: string;
 		scores?: Record<Side, Score>;
 		penalty: number | null;
@@ -175,6 +184,7 @@ export interface Decision {
 }
 export interface Decisions {
 	latest?: Decision;
+	neural?: Decision;
 	meaningful?: Decision;
 	policy?: Decision;
 	target: number;

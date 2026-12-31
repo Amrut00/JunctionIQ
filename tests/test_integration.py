@@ -14,7 +14,10 @@ from test_backend import receive, rejected
 def test_controller_stream_reset_and_runtime():
     with server() as c:
         catalog = c.request("scenarios")["controllers"]
-        assert [k["id"] for k in catalog if k["live"]] == ["native", "actuated", "adaptive", "saturation"]
+        assert [k["id"] for k in catalog if k["live"] and k["id"] != "expert_guided"] == [
+            "native", "actuated", "adaptive", "saturation"]
+        assert catalog[-1]["id"] == "expert_guided"
+        assert catalog[-1]["live"] or catalog[-1]["unavailable"]
         gen = 1
         for body in [dict(controller="cyclic"), dict(controller="other"),
                      dict(controller="dqn"), dict(controller="double_dqn"), dict(controller="double_dqn_exact"),

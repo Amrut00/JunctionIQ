@@ -1,5 +1,13 @@
 # JunctionIQ local backend 2.1
 
+## Qualified local inference
+
+[Restore B-123](dashboard.md#restore-the-qualified-model) for optional AI. GET /scenarios preflights the checkpoint and reports `unavailable` with `live=false` on failure. Initialization rejects unavailable AI with 422 before replacing the current episode. Compare closes invalid selections with 1008. The process caches the digest-verified CPU network in evaluation mode. Each runner owns a new encoder, causal history and counters. No external inference, weight upload or fallback controller is used.
+
+The shared Phase 4.4.6 Independent policy tracks half-second observations and encodes 95 features at eligible whole seconds. Runner pauses for external proposals. The engine supplies the legal mask and validates execution independently, retaining minimum green, competing cap, yellow, verified clearance and fairness. No V5 schedule is consulted. Playback speed changes wall time only.
+
+Analytics exposes the latest event, latest eligible policy and last scored event under `decisions.latest`, `policy` and `neural`. History and report events carry policy reason (review, mandatory or single), model, interval, voluntary switches and neural count. Legal flags follow HOLD, north, east, south, west. Logits insert SWITCH after HOLD and use null for masked scores. Only actual forwards have logits and latency_us, measured through selection. Compare exports the most recent decision per arm. GET /benchmarks adds the published primary qualification means even without local rule-based files.
+
 ## Windows quick start
 
 From the repository root in PowerShell with the [local SUMO setup](../README.md) installed, use one server process. Each process would create its own simulation.
@@ -41,9 +49,9 @@ Invoke-RestMethod "$base/simulation/stop?generation=$g" -Method Post
 
 ## Controller selection and execution
 
-The additive `validation` object on GET /scenarios lists the ranking criterion and published means in seconds. Its rows are presentation metadata. Only entries in `controllers` with `live=true` can initialize a shared session. All learning variants remain offline. The `double_dqn_exact` validation key denotes AI V2.1 — Double DQN Exact, which uses the same algorithm identifier as AI V2. Reports retain `controller_id` and use the versioned display name in `controller`. See the [catalog](../README.md#controller-catalog).
+The additive `validation` object on GET /scenarios lists the ranking criterion and published means in seconds. Its rows are presentation metadata. Only entries in `controllers` with `live=true` can initialize a shared session. Only the qualified learner can be live. The `double_dqn_exact` validation key denotes AI V2.1 — Double DQN Exact, which uses the same algorithm identifier as AI V2. Reports retain `controller_id` and use the versioned display name in `controller`. See the [catalog](../README.md#controller-catalog).
 
-GET /scenarios returns controller IDs, names, badges, categories, descriptions, supported networks, default parameters, diagnostic fields, live availability and supervisor timing. Choose `native` (default), `actuated`, `adaptive` or experimental `saturation` (one-second proposals) in POST /simulation/initialize. The research-only `cyclic` ID is accepted for comparison. The server rejects unknown IDs and controlled legacy requests before replacing the current runner. Each accepted change creates a fresh generation and retains playback speed. The browser resubmits the scenario, seed and horizon. No endpoint accepts raw actions or changes policy weights.
+GET /scenarios returns controller IDs, names, badges, categories, descriptions, supported networks, default parameters, diagnostic fields, live availability and supervisor timing. Choose `native` (default), `actuated`, `adaptive` `saturation` or available `expert_guided` (one-second proposals) in POST /simulation/initialize. The research-only `cyclic` ID is accepted for comparison. The server rejects unknown IDs and controlled legacy requests before replacing the current runner. Each accepted change creates a fresh generation and retains playback speed. The browser resubmits the scenario, seed and horizon. No endpoint accepts raw actions or changes policy weights.
 
 Status, configuration, static packets, frames and analytics identify the controller. Full reports include `controller_id` and the existing human-readable controller name. Supervised reports include the control ledger. The 2.1 envelope retains its kind, generation, monotone seq and time_s. Reconnecting gets a fresh cursor. A latest-only frame mailbox can skip visual samples. The worker records decisions on every simulated step before publishing.
 
