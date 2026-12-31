@@ -122,8 +122,8 @@ def evaluate(model, data):
     return score(y, pred, dest, mask)
 
 
-def fit(run: str, train, dev, digest: str):
-    directory = ROOT/run
+def fit(run: str, train, dev, digest: str, *, root=ROOT, interval_rows=None, provenance=None):
+    directory = root/run
     directory.mkdir()
     start = perf_counter()
     variant, seed = run.split("-")
@@ -136,13 +136,23 @@ def fit(run: str, train, dev, digest: str):
     config = dict(**SETTINGS, variant=variant, seed=int(seed), manifest=digest,
                   width=model.width, parameters=sum(p.numel() for p in model.parameters()),
                   weights=[w.tolist() for w in weight], torch=str(torch.__version__))
+    if interval_rows is not None:
+        if not 0 < interval_rows <= len(y):
+            raise ValueError("Invalid number of samples per validation interval")
+        config.update(interval_rows=interval_rows, provenance=provenance)
+    remaining = torch.empty(0, dtype=torch.long)
     (directory/"config.json").write_text(json.dumps(config, indent=2))
     best, selected = -1., 0
     with (directory/"epochs.jsonl").open("w") as log:
         for epoch in range(1, SETTINGS["epochs"]+1):
             total = 0.
             model.train()
-            for idx in torch.randperm(len(y), generator=rng).split(SETTINGS["batch"]):
+            size = interval_rows or len(y)
+            if len(remaining) < size:
+                order = torch.randperm(len(y), generator=rng)
+                remaining = torch.cat((remaining, order))
+            draw, remaining = remaining[:size], remaining[size:]
+            for idx in draw.split(SETTINGS["batch"]):
                 opt.zero_grad(set_to_none=True)
                 loss = objective(model(x[idx, :model.width], mask[idx]), y[idx], weight)
                 loss.backward()
@@ -151,7 +161,7 @@ def fit(run: str, train, dev, digest: str):
                 total += loss.item()*len(idx)
             model.eval()
             result = evaluate(model, dev)
-            row = dict(epoch=epoch, loss=total/len(y), train=evaluate(model, train),
+            row = dict(epoch=epoch, loss=total/size, train=evaluate(model, train),
                        development=result, seconds=perf_counter()-start)
             print(json.dumps(row, allow_nan=False), file=log, flush=True)
             if result["macro_f1"] > best:

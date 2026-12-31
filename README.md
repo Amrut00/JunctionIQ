@@ -39,6 +39,8 @@ The AI V2.1 presentation key combines the existing `double_dqn` algorithm with `
 
 ## Optional DQN training
 
+**Phase 4.4.5 complete.** The [AI V3 robustness and aggregation study](docs/expert_guided_refinement.md) tested ten new paired demand seeds across ten primary profiles. Original B had the lowest mean delay (46.89 s). The prespecified selection rule recommends AI V3.1-B (47.05 s) for further offline qualification based on fairness, initialization consistency and compact inputs. Aggregation did not establish a delay improvement. See [confidence intervals and regression tables](docs/expert_refinement_results.md). Dashboard availability and defaults are unchanged.
+
 **Phase 4.4.4 complete.** [AI V3 — Expert Guided](docs/expert_guided_ai.md) imitates V5 through supervised learning. The development-selected 177-input hierarchical student averaged 44.06 s of primary delay across both learner seeds, compared with 43.93 s for V5. The 95-input hierarchical variant was slightly faster on validation. See [all six runs and paired comparisons](docs/expert_guided_results.md). The students remain offline. No live controller or default changed.
 
 **Phase 4.4.3 complete.** The [V5 — Congestion Aware demonstration dataset and observation audit](docs/expert_demonstrations.md) retained 73,202 voluntary decisions across 590 episodes. Ten matched replays verified unchanged behavior. Scheduled waits remain separate. The experimental 177-feature loader is offline only. Existing controllers, 95-feature observations and checkpoints remain unchanged. See the report for local generation commands and measured limitations.

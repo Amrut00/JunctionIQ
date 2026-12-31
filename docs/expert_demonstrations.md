@@ -4,6 +4,8 @@
 
 Phase 4.4.4 used these same splits in [AI V3 — Expert Guided](expert_guided_ai.md). Its variant B is a 95-input hierarchical student. Representation B in this earlier audit refers to a 285-input history stack.
 
+The [Phase 4.4.5 aggregation round](expert_guided_refinement.md) stores its own 20,000 student-state labels under a separate output root. Only original training rows enter the combined fitting data.
+
 ## Scope and reproduction
 
 This offline study records V5 — Congestion Aware on the extended four-way SUMO junction. It introduces no policy, checkpoint, live controller or change to V5, the Gymnasium contract, traffic physics or interlocks. The purpose is to decide what a future student can observe and which proposals are suitable targets.

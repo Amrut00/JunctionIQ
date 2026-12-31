@@ -4,6 +4,8 @@
 
 [Full measurements](expert_guided_results.md) include both classification groups, confusion counts, per-profile and per-direction scores, development results, all validation arms, diagnostic scenarios, paired delay differences, regression counts, exposure and timing.
 
+The [Phase 4.4.5 follow-up](expert_guided_refinement.md) compares frozen B and C against one controlled aggregation round on separate demand. The historical results here are unchanged.
+
 ## Reproduction
 
 Use the existing local Phase 4.4.3 dataset and historical case archives. The reader checks the expert schema, array hashes, dimensions, masks, voluntary partitions and distinct episode and demand groups. Keep the original files unchanged. This phase does not recreate them. The previous experiments' ignored validation cases and selected checkpoints must also be available to verify comparisons. An ordinary source-only clone does not include those artifacts.

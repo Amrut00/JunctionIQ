@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 4.4.4 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 4.4.5 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ Phases 0 through 4.4.4 are complete. The [live dashboard](docs/dashboard.md) con
 | 4.4.2 | AI V2.1 — Double DQN Exact | [Exact interval returns, matched comparison and V5 expert feasibility](docs/ddqn_phase442.md) |
 | 4.4.3 | V5 demonstrations and observation audit | [Causal sensor features, disjoint labels and ambiguity measurements](docs/expert_demonstrations.md) |
 | 4.4.4 | AI V3 — Expert Guided | [Six behavioral cloning fits, closed-loop validation and exposure diagnostics](docs/expert_guided_ai.md) |
+| 4.4.5 | AI V3 robustness and controlled aggregation | [Matched uncertainty, scheduling ablation, counterfactuals and one supervised refinement round](docs/expert_guided_refinement.md) |
 | 4 (remaining) | Reinforcement learning | Future full-scale experiments through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |

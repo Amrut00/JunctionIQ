@@ -1,5 +1,7 @@
 # Live dashboard · Phase 3.5
 
+[AI V3.1-B and AI V3.1-C](expert_guided_refinement.md) are offline refinement experiments only. The recommendation for further qualification does not enable either checkpoint for live control.
+
 [AI V3 — Expert Guided](expert_guided_ai.md) is an offline supervised research model. Its A, B and C experiment identifiers stay outside the live registry. The existing Phase 4.4.2 validation panel remains a historical snapshot.
 
 Use two PowerShell terminals at the repository root. The [Windows setup](../README.md) supplies the project virtual environment and SUMO 1.29.0. Development used Node 26.1.0 and npm 11.14.1. Use the committed lockfile. No additional image or font service is needed.
