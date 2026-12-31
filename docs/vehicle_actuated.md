@@ -1,4 +1,4 @@
-# Phase 3.2 · Vehicle actuation at an isolated SUMO junction
+# Phase 3.2 · V3 — Traffic Responsive
 
 The three-second policy reduced mean delay per due vehicle on 10 of 13 profiles compared with native fixed time. Heavy, near-saturation and U-turn-heavy demand got worse. These are development measurements on a synthetic junction. Select Vehicle Actuated in the [dashboard](dashboard.md) to run this policy.
 
@@ -50,15 +50,15 @@ The policy retains its latest explanation. The engine keeps up to 4,096 events. 
 
 SUMO, TraCI and sumolib 1.29.0, extended network, seeds 42 and 123, 900 s (1,800 steps), no warm-up or drain. Each of 26 cases generates one route XML with types, routes and departure times before any run. Each arm receives a fresh parse of the same bytes with the same simulation settings and seed. The harness checks schedule integrity and SHA-256 matching. Actual insertion can depend on congestion. Unseen seeds remain reserved for Phase 5.
 
-- Native runs the unchanged 20/3/6 s program in fixed order.
-- Supervised cyclic requests the next occupied direction at the first decision at or after 20 s of green when competition exists. It shares the interlocks, skipping and rest behavior with actuation. Comparing these two arms helps isolate green timing. The cyclic versus native difference also includes skipping and decision cadence.
-- Actuated uses one 3 s setting everywhere. Additional 2 s and 4 s arms cover four profiles, giving 94 runs overall.
+- V1 — Fixed Timer runs the unchanged 20/3/6 s program in fixed order.
+- V2 — Smart Cyclic requests the next occupied direction at the first decision at or after 20 s of green when competition exists. It shares the interlocks, skipping and rest behavior with actuation. Comparing these two arms helps isolate green timing. The cyclic versus native difference also includes skipping and decision cadence.
+- V3 — Traffic Responsive uses one 3 s setting everywhere. Additional 2 s and 4 s arms cover four profiles, giving 94 runs overall.
 
 The nine [presets](scenarios.md) are supplemented by U-turn heavy (420 vehicles/h per approach with 50% U-turns), single (1,500/h north), isolated (same plus one west straight car every 120 s starting at 60 s), and reversal (1,200/h north until 450 s, then south at the same rate).
 
 ### Delay and completed crossings
 
-N, C and A denote native, supervised cyclic and actuated. Delay in seconds per due vehicle is (cumulative stopped vehicle-seconds across all inserted vehicles + pending vehicle-seconds) / due. The pending integral includes realized insertion delay and the elapsed delay of still-pending vehicles exactly once. Moving time loss is excluded. Counts are averages across two runs. Changes compare A with N.
+N, C and A denote V1 — Fixed Timer, V2 — Smart Cyclic and V3 — Traffic Responsive. Delay in seconds per due vehicle is (cumulative stopped vehicle-seconds across all inserted vehicles + pending vehicle-seconds) / due. The pending integral includes realized insertion delay and the elapsed delay of still-pending vehicles exactly once. Moving time loss is excluded. Counts are averages across two runs. Changes compare A with N.
 
 | Profile | N delay | C delay | A delay | Δ s | Δ delay | N crossed | C crossed | A crossed | Δ crossed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

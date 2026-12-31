@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 import traci.constants as tc
 
+from junctioniq.common.catalog import NAMES
+
 if TYPE_CHECKING:
     from .analytics import Analytics, Settings
 
@@ -160,7 +162,7 @@ class Records:
         allocated = sum(v["green_s"] for v in self.sides.values())
         unused = sum(v["unused_s"] for v in self.sides.values())
         counts = Counter(f"{i['kind']}_{i['threshold_s']:g}" for i in self.incidents)
-        full = {} if compact else dict(controller="Fixed time", config=a.r.cfg,
+        full = {} if compact else dict(controller=NAMES["native"], config=a.r.cfg,
                     summary=a.m.summary(), intersection=a.group(), detection_m=a.r.distance,
                     halt_mps=a.r.threshold, events=a.r.runtime.log if a.r.runtime else [])
         if not compact and a.r.control:

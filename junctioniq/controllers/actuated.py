@@ -1,6 +1,7 @@
 """Gap-based proposals using only public, aggregate detector observations."""
 from math import isfinite
 
+from junctioniq.common.catalog import NAMES
 from junctioniq.common.observations import DIRECTIONS, Detection, Observation
 from junctioniq.controllers import Action, DetectorUnavailable
 from junctioniq.safety import Timing
@@ -28,7 +29,7 @@ def usable(obs: Observation) -> bool:
 
 
 class VehicleActuated:
-    name = "Vehicle actuated"
+    name = NAMES["actuated"]
 
     def __init__(self, gap_s: float = 3, timing: Timing = Timing()):
         if (type(gap_s) not in (int, float) or not isfinite(gap_s)

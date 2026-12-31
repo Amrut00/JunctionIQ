@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
+from junctioniq.common.catalog import display
 from junctioniq.simulation import four_way as scene
 from junctioniq.simulation.demand import load, presets, ELIGIBLE
 
@@ -115,10 +116,10 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(max_workers=3) as pool:
         reports = list(pool.map(audit, cases))
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with (OUTPUT / "runs.csv").open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=reports[0])
+    with (OUTPUT / "runs.csv").open("w", newline="", encoding="utf8") as file:
+        writer = csv.DictWriter(file, fieldnames=[*reports[0], "controller_name"])
         writer.writeheader()
-        writer.writerows(reports)
+        writer.writerows(dict(row, controller_name=display("native")) for row in reports)
     print({k:sum(r[k] for r in reports) for k in reports[0] if k not in ("seed","scenario","max_u_mps")})
     if any(row[k] for row in reports for k in ("red", "residual", "collisions", "teleports", "braking")):
         raise RuntimeError("Investigate safety events in the extended report")

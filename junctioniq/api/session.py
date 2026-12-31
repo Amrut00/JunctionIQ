@@ -11,6 +11,7 @@ from time import monotonic
 from junctioniq.simulation.runner import Runner
 from junctioniq.simulation.demand import load, presets
 from junctioniq.simulation.actuated import PROFILES, profile
+from junctioniq.common.catalog import badges
 from junctioniq.controllers.registry import REGISTRY
 from .diagnostics import Decisions, fleet, timing
 
@@ -184,7 +185,8 @@ class Session:
             if name == "view":
                 return dict(a.records.view(a, **args), generation=self.generation)
             if name == "report":
-                return dict(a.records.report(a), generation=self.generation, controller_id=self.controller)
+                return dict(a.records.report(a), generation=self.generation, controller_id=self.controller,
+                            badges=badges(self.controller))
             return dict(generation=self.generation, samples=[
                 point for point in a.records.series if point["time_s"] > args["after"]])
         if name == "stop":

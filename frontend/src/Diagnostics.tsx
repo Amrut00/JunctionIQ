@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { X, Workflow } from "lucide-react";
 import { api, type Session } from "./useSession.ts";
 import { sides, type Frame, type Decision } from "./types.ts";
+import { Badges } from "./Badges.tsx";
 import { number, readable, download } from "./research.ts";
 
 function EventRow({ d }: { d: Decision }) {
@@ -42,7 +43,17 @@ function EventRow({ d }: { d: Decision }) {
 	);
 }
 type Page = { generation: number; rows: Decision[]; more: boolean };
-function History({ g, controller }: { g: number; controller: string }) {
+function History({
+	g,
+	controller,
+	name,
+	badges,
+}: {
+	g: number;
+	controller: string;
+	name?: string;
+	badges?: string[];
+}) {
 	const [kind, setKind] = useState("all"),
 		[before, setBefore] = useState(0),
 		[page, setPage] = useState<Page>(),
@@ -81,7 +92,17 @@ function History({ g, controller }: { g: number; controller: string }) {
 				if (!p.more) break;
 				cursor = p.rows.at(-1)?.id ?? 0;
 			}
-			download({ generation: g, controller, kind, rows }, "decisions");
+			download(
+				{
+					generation: g,
+					controller,
+					controller_name: name,
+					badges,
+					kind,
+					rows,
+				},
+				"decisions",
+			);
 		} catch {
 			fail("Could not export this generation.");
 		}
@@ -165,6 +186,7 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 				<section className="diagnostics lab" aria-label="Controller decisions">
 					<div className="line">
 						<h2>{entry?.name}</h2>
+						<Badges labels={entry?.badges} />
 						<button
 							className="ml-auto"
 							type="button"
@@ -189,7 +211,12 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 						)}
 					</div>
 					{tab === "History" ? (
-						<History g={f.generation} controller={f.controller} />
+						<History
+							g={f.generation}
+							controller={f.controller}
+							name={entry?.name}
+							badges={entry?.badges}
+						/>
 					) : tab === "Supervision" && d?.services ? (
 						<>
 							<p>

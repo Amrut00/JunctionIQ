@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import xml.etree.ElementTree as ET
 
+from junctioniq.common.catalog import display
 from junctioniq.common.observations import DIRECTIONS
 from junctioniq.environment import JunctionEnv
 from .agent import Agent
@@ -63,4 +64,5 @@ if __name__ == "__main__":
     saved = load(args.model)
     model = learner(Config(**saved["config"]), args.device)
     model.online.load_state_dict(saved["online"])
-    print(json.dumps(evaluate(model), indent=2))
+    print(json.dumps([dict(row, controller=model.cfg.algorithm, controller_name=display(model.cfg.algorithm))
+                      for row in evaluate(model)], indent=2))

@@ -7,6 +7,7 @@ from math import isfinite
 from pathlib import Path
 from statistics import fmean
 
+from junctioniq.common.catalog import display
 from .phase43 import BASE, PANEL, PRIMARY, PROFILES, STUDY, export
 
 METRICS = {
@@ -112,13 +113,13 @@ def tables(summary, deltas):
         changes = [r for r in deltas if r["scenario"] == name]
         strongest = next(r["reference"] for r in changes if r["comparison"] == "strongest")
         lines.extend(["", "## "+name.replace("_", " ").capitalize(), "",
-                      "| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |",
+                      "| Metric | "+" | ".join(map(display, ARMS))+" |",
                       "| --- |"+" ---: |"*7])
         for key, label in METRICS.items():
             lines.append("| "+label+" | "+" | ".join(number(r[key]) for r in rows)+" |")
-        lines.extend(["", "<details>", f"<summary>Absolute and relative changes · strongest arm is {strongest}</summary>",
-                      "", "| Metric | Best vs fixed | Best vs saturation | Best vs strongest | "
-                      "Final vs fixed | Final vs saturation | Final vs strongest |", "| --- |"+" ---: |"*6])
+        lines.extend(["", "<details>", f"<summary>Absolute and relative changes · strongest arm is {display(strongest)}</summary>",
+                      "", "| Metric | "+" | ".join(f"{display(a)} vs {display(b)}" for a in ("best", "final")
+                          for b in ("native", "saturation", "strongest"))+" |", "| --- |"+" ---: |"*6])
         for key, label in METRICS.items():
             cells = [change(r) for r in changes if r["metric"] == key]
             lines.append("| "+label+" | "+" | ".join(cells)+" |")
@@ -141,14 +142,14 @@ def panel(rows):
     return result
 
 
-def plot(path, title, charts, limit):
+def plot(path, title, charts, limit, axis="valid transitions"):
     height = 72+260*((len(charts)+1)//2)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="{height}" '
              f'viewBox="0 0 1300 {height}"><rect width="100%" height="100%" fill="#f1f5f9"/>',
              '<style>text{font:14px sans-serif;fill:#334155}.title{font:bold 18px sans-serif}</style>',
-             f'<text class="title" x="22" y="36">{escape(title)} · x = valid transitions</text>']
+             f'<text class="title" x="22" y="36">{escape(title)} · x = {escape(axis)}</text>']
     for i, (name, rows, keys) in enumerate(charts):
-        steps = [int(r["step"]) for r in rows]
+        steps = [float(r["step"]) for r in rows]
         values = [[float(r[key]) for r in rows] for key in keys]
         low, high = min(map(min, values)), max(map(max, values))
         if low == high:
@@ -160,9 +161,9 @@ def plot(path, title, charts, limit):
             y = 66+35*j
             parts.append(f'<path d="M80 {y}h520" stroke="#e2e8f0"/>'
                          f'<text x="74" text-anchor="end" y="{y+4}">{high-(high-low)*j/4:.4g}</text>'
-                         f'<text x="{80+130*j}" text-anchor="middle" y="228">{limit*j//4}</text>')
+                         f'<text x="{80+130*j}" text-anchor="middle" y="228">{limit*j/4:g}</text>')
         for j, (label, series) in enumerate(zip(keys.values(), values)):
-            color, x = COLORS[j], 20+98*j
+            color, x = COLORS[j], 20+(230 if len(keys) == 2 else 98)*j
             coords = " ".join(f"{80+520*t/limit:.2f},{66+140*(high-v)/(high-low):.2f}"
                               for t, v in zip(steps, series))
             parts.append(f'<path d="M{x} 46h14" stroke="{color}" stroke-width="3"/>'

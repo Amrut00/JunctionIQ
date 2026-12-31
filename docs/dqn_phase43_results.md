@@ -8,7 +8,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Low
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 32.35 | 29.81 | 17.55 | 16.38 | 16.38 | 36.36 | 31.68 |
 | Wait (s) | 32.33 | 29.80 | 17.54 | 16.37 | 16.37 | 36.35 | 31.67 |
@@ -27,9 +27,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 39.87 | 37.54 | 24.43 | 21.47 | 21.47 | 44.43 | 39.08 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is adaptive</summary>
+<summary>Absolute and relative changes · strongest arm is V4 — Adaptive Priority</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +4.01 (+12.40%) | +19.98 (+122.02%) | +19.98 (+122.02%) | -0.67 (-2.07%) | +15.30 (+93.43%) | +15.30 (+93.43%) |
 | Wait (s) | +4.01 (+12.41%) | +19.98 (+122.05%) | +19.98 (+122.05%) | -0.67 (-2.06%) | +15.30 (+93.46%) | +15.30 (+93.46%) |
@@ -51,7 +51,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Balanced
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 36.96 | 35.17 | 31.32 | 28.67 | 28.86 | 37.02 | 37.02 |
 | Wait (s) | 36.86 | 35.07 | 31.21 | 28.58 | 28.77 | 36.93 | 36.93 |
@@ -70,9 +70,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 41.38 | 38.28 | 35.72 | 34.13 | 32.58 | 43.12 | 43.12 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is adaptive</summary>
+<summary>Absolute and relative changes · strongest arm is V4 — Adaptive Priority</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +0.06 (+0.17%) | +8.16 (+28.27%) | +8.35 (+29.11%) | +0.06 (+0.17%) | +8.16 (+28.27%) | +8.35 (+29.11%) |
 | Wait (s) | +0.07 (+0.19%) | +8.16 (+28.37%) | +8.35 (+29.22%) | +0.07 (+0.19%) | +8.16 (+28.37%) | +8.35 (+29.22%) |
@@ -94,7 +94,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Heavy
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 109.36 | 111.26 | 115.59 | 118.10 | 107.32 | 112.06 | 112.06 |
 | Wait (s) | 100.50 | 101.70 | 107.10 | 105.77 | 98.00 | 103.30 | 103.30 |
@@ -113,9 +113,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 126.59 | 129.04 | 137.04 | 146.55 | 131.74 | 141.34 | 141.34 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is saturation</summary>
+<summary>Absolute and relative changes · strongest arm is V5 — Congestion Aware</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +2.70 (+2.46%) | +4.74 (+4.41%) | +4.74 (+4.41%) | +2.70 (+2.46%) | +4.74 (+4.41%) | +4.74 (+4.41%) |
 | Wait (s) | +2.80 (+2.79%) | +5.30 (+5.41%) | +5.30 (+5.41%) | +2.80 (+2.79%) | +5.30 (+5.41%) | +5.30 (+5.41%) |
@@ -137,7 +137,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Directional imbalance
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 74.87 | 66.89 | 32.44 | 29.33 | 29.33 | 60.46 | 63.78 |
 | Wait (s) | 72.23 | 66.07 | 32.28 | 29.17 | 29.17 | 59.10 | 63.46 |
@@ -156,9 +156,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 97.70 | 85.84 | 42.25 | 40.18 | 40.18 | 74.21 | 78.88 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is adaptive</summary>
+<summary>Absolute and relative changes · strongest arm is V4 — Adaptive Priority</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | -14.41 (-19.25%) | +31.13 (+106.13%) | +31.13 (+106.13%) | -11.09 (-14.81%) | +34.45 (+117.45%) | +34.45 (+117.45%) |
 | Wait (s) | -13.14 (-18.19%) | +29.92 (+102.56%) | +29.92 (+102.56%) | -8.77 (-12.15%) | +34.28 (+117.51%) | +34.28 (+117.51%) |
@@ -180,7 +180,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Morning rush
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 47.74 | 47.24 | 35.45 | 30.92 | 29.61 | 53.41 | 55.70 |
 | Wait (s) | 47.58 | 47.09 | 35.30 | 30.77 | 29.48 | 53.25 | 55.55 |
@@ -199,9 +199,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 63.08 | 62.18 | 39.85 | 34.25 | 34.20 | 76.03 | 76.73 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is saturation</summary>
+<summary>Absolute and relative changes · strongest arm is V5 — Congestion Aware</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +5.67 (+11.89%) | +23.80 (+80.40%) | +23.80 (+80.40%) | +7.96 (+16.68%) | +26.09 (+88.13%) | +26.09 (+88.13%) |
 | Wait (s) | +5.67 (+11.91%) | +23.78 (+80.66%) | +23.78 (+80.66%) | +7.96 (+16.73%) | +26.07 (+88.43%) | +26.07 (+88.43%) |
@@ -223,7 +223,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Evening rush
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 48.49 | 45.30 | 31.81 | 32.17 | 32.17 | 49.81 | 49.98 |
 | Wait (s) | 48.36 | 45.17 | 31.69 | 32.06 | 32.06 | 49.69 | 49.85 |
@@ -242,9 +242,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 63.41 | 57.90 | 39.07 | 37.60 | 37.60 | 64.69 | 65.78 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is actuated</summary>
+<summary>Absolute and relative changes · strongest arm is V3 — Traffic Responsive</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +1.33 (+2.74%) | +17.65 (+54.86%) | +18.00 (+56.59%) | +1.49 (+3.07%) | +17.81 (+55.37%) | +18.16 (+57.10%) |
 | Wait (s) | +1.33 (+2.75%) | +17.64 (+55.02%) | +18.00 (+56.79%) | +1.49 (+3.07%) | +17.79 (+55.50%) | +18.15 (+57.28%) |
@@ -266,7 +266,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Sudden surge
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 54.37 | 56.06 | 49.33 | 40.04 | 40.22 | 54.15 | 54.15 |
 | Wait (s) | 54.17 | 55.85 | 49.13 | 39.85 | 40.03 | 53.95 | 53.95 |
@@ -285,9 +285,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 81.98 | 87.36 | 66.11 | 52.08 | 53.92 | 75.51 | 75.51 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is adaptive</summary>
+<summary>Absolute and relative changes · strongest arm is V4 — Adaptive Priority</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | -0.22 (-0.41%) | +13.93 (+34.64%) | +14.10 (+35.22%) | -0.22 (-0.41%) | +13.93 (+34.64%) | +14.10 (+35.22%) |
 | Wait (s) | -0.23 (-0.42%) | +13.92 (+34.78%) | +14.10 (+35.38%) | -0.23 (-0.42%) | +13.92 (+34.78%) | +14.10 (+35.38%) |
@@ -309,7 +309,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Near saturation
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 45.70 | 48.47 | 47.02 | 50.95 | 45.26 | 54.90 | 54.90 |
 | Wait (s) | 45.52 | 48.29 | 46.83 | 50.76 | 45.08 | 54.70 | 54.70 |
@@ -328,9 +328,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 51.59 | 55.39 | 54.91 | 61.01 | 52.68 | 59.57 | 59.57 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is saturation</summary>
+<summary>Absolute and relative changes · strongest arm is V5 — Congestion Aware</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +9.20 (+20.14%) | +9.64 (+21.29%) | +9.64 (+21.29%) | +9.20 (+20.14%) | +9.64 (+21.29%) | +9.64 (+21.29%) |
 | Wait (s) | +9.19 (+20.18%) | +9.62 (+21.35%) | +9.62 (+21.35%) | +9.19 (+20.18%) | +9.62 (+21.35%) | +9.62 (+21.35%) |
@@ -352,7 +352,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Mixed traffic
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 36.38 | 35.53 | 33.47 | 30.37 | 29.97 | 39.18 | 38.69 |
 | Wait (s) | 36.26 | 35.42 | 33.37 | 30.27 | 29.87 | 39.08 | 38.59 |
@@ -371,9 +371,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 40.51 | 38.87 | 38.83 | 33.86 | 32.61 | 46.32 | 46.15 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is saturation</summary>
+<summary>Absolute and relative changes · strongest arm is V5 — Congestion Aware</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +2.80 (+7.70%) | +9.22 (+30.76%) | +9.22 (+30.76%) | +2.31 (+6.36%) | +8.73 (+29.13%) | +8.73 (+29.13%) |
 | Wait (s) | +2.82 (+7.78%) | +9.22 (+30.87%) | +9.22 (+30.87%) | +2.33 (+6.42%) | +8.73 (+29.22%) | +8.73 (+29.22%) |
@@ -395,7 +395,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Uturn heavy
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 88.44 | 90.50 | 86.59 | 88.34 | 80.16 | 88.58 | 88.58 |
 | Wait (s) | 88.22 | 90.28 | 86.36 | 88.11 | 79.94 | 88.35 | 88.35 |
@@ -414,9 +414,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 108.84 | 108.72 | 105.71 | 103.06 | 103.77 | 113.28 | 113.28 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is saturation</summary>
+<summary>Absolute and relative changes · strongest arm is V5 — Congestion Aware</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | +0.14 (+0.16%) | +8.42 (+10.50%) | +8.42 (+10.50%) | +0.14 (+0.16%) | +8.42 (+10.50%) | +8.42 (+10.50%) |
 | Wait (s) | +0.13 (+0.15%) | +8.42 (+10.53%) | +8.42 (+10.53%) | +0.13 (+0.15%) | +8.42 (+10.53%) | +8.42 (+10.53%) |
@@ -438,7 +438,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Single
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 177.98 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 |
 | Wait (s) | 129.01 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
@@ -457,9 +457,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 177.98 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is cyclic</summary>
+<summary>Absolute and relative changes · strongest arm is V2 — Smart Cyclic</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | -177.62 (-99.79%) | +0.00 (+0.00%) | +0.00 (+0.00%) | -177.62 (-99.79%) | +0.00 (+0.00%) | +0.00 (+0.00%) |
 | Wait (s) | -129.01 (-100.00%) | +0.00 | +0.00 | -129.01 (-100.00%) | +0.00 | +0.00 |
@@ -481,7 +481,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Isolated
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 174.59 | 6.23 | 3.46 | 3.46 | 3.46 | 15.65 | 15.62 |
 | Wait (s) | 125.76 | 5.87 | 3.11 | 3.11 | 3.11 | 15.26 | 15.24 |
@@ -500,9 +500,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 177.87 | 6.35 | 3.53 | 3.53 | 3.53 | 15.95 | 15.92 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is actuated</summary>
+<summary>Absolute and relative changes · strongest arm is V3 — Traffic Responsive</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | -158.94 (-91.04%) | +12.18 (+351.61%) | +12.18 (+351.61%) | -158.97 (-91.05%) | +12.16 (+350.88%) | +12.16 (+350.88%) |
 | Wait (s) | -110.50 (-87.86%) | +12.15 (+390.91%) | +12.15 (+390.91%) | -110.53 (-87.88%) | +12.13 (+390.10%) | +12.13 (+390.10%) |
@@ -524,7 +524,7 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 
 ## Reversal
 
-| Metric | Fixed | Cyclic | Actuated | Adaptive | Saturation | Best | Final |
+| Metric | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware | AI V1 — DQN (best) | AI V1 — DQN (final) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | 104.57 | 0.35 | 0.35 | 0.35 | 0.35 | 0.35 | 0.35 |
 | Wait (s) | 104.37 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
@@ -543,9 +543,9 @@ Differences are DQN minus reference. Lower is better for delay. Higher is better
 | Worst delay (s) | 146.19 | 0.40 | 0.40 | 0.40 | 0.40 | 0.40 | 0.40 |
 
 <details>
-<summary>Absolute and relative changes · strongest arm is cyclic</summary>
+<summary>Absolute and relative changes · strongest arm is V2 — Smart Cyclic</summary>
 
-| Metric | Best vs fixed | Best vs saturation | Best vs strongest | Final vs fixed | Final vs saturation | Final vs strongest |
+| Metric | AI V1 — DQN (best) vs V1 — Fixed Timer | AI V1 — DQN (best) vs V5 — Congestion Aware | AI V1 — DQN (best) vs strongest | AI V1 — DQN (final) vs V1 — Fixed Timer | AI V1 — DQN (final) vs V5 — Congestion Aware | AI V1 — DQN (final) vs strongest |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Delay (s) | -104.22 (-99.67%) | +0.00 (+0.00%) | +0.00 (+0.00%) | -104.22 (-99.67%) | +0.00 (+0.00%) | +0.00 (+0.00%) |
 | Wait (s) | -104.37 (-100.00%) | +0.00 | +0.00 | -104.37 (-100.00%) | +0.00 | +0.00 |

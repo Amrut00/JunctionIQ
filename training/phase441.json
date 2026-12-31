@@ -1,0 +1,10 @@
+{
+  "algorithm": "double_dqn",
+  "budget": 50000,
+  "threads": 1,
+  "seed": 42,
+  "evaluate": 5000,
+  "checkpoint": 2500,
+  "validation": ["balanced", "heavy", "near_saturation", "directional_imbalance", "uturn_heavy"],
+  "validation_seed": 20000
+}

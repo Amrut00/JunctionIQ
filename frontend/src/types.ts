@@ -112,11 +112,16 @@ export type Action =
 	| "restart";
 export type Options = {
 	controllers: Controller[];
+	validation?: {
+		criterion: string;
+		rows: { id: string; name: string; delay_s: number; badges: string[] }[];
+	};
 	scenarios: string[];
 	speeds: number[];
 };
 
 export interface Controller {
+	badges?: string[];
 	id: string;
 	name: string;
 	description: string;

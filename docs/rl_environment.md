@@ -110,7 +110,7 @@ All 70 demand hashes, episode summaries and complete supervisor transition seque
 
 ### Mean inclusive delay per due vehicle in seconds
 
-| Profile | hold | first | random | cyclic | actuated | adaptive | saturation |
+| Profile | hold | first | random | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | balanced | 38.601 | 35.76 | 34.729 | 35.168 | 33.388 | 27.755 | 27.755 |
 | heavy | 118.342 | 121.293 | 150.154 | 117.026 | 116.412 | 125.119 | 110.952 |
@@ -121,7 +121,7 @@ All 70 demand hashes, episode summaries and complete supervisor transition seque
 
 ### Mean undiscounted return at scale 100
 
-| Profile | hold | first | random | cyclic | actuated | adaptive | saturation |
+| Profile | hold | first | random | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | balanced | -119.665 | -110.178 | -107.49 | -108.515 | -103.308 | -85.73 | -85.73 |
 | heavy | -1101.798 | -1129.283 | -1397.972 | -1089.528 | -1083.832 | -1164.87 | -1032.973 |
@@ -200,6 +200,8 @@ Divide target transitions by the pooled rate of 397 transitions per five episode
 These are single-worker estimates for this machine and action distribution. Frequent switching consumes long forced intervals, reducing the number of transitions per episode. Learned or more patient policies may have very different rates. These measurements exclude neural inference, gradients, replay, evaluation and checkpoint I/O. No training duration beyond the simulation component was measured.
 
 ## DQN integration and limits
+
+[AI V1 — DQN](dqn_phase43.md) and [AI V2 — Double DQN](double_dqn_phase441.md) use the same proposal and timing contract. The legal-HOLD reference selects the first valid action in index order. This differs from the earlier unmasked HOLD diagnostic.
 
 [Phase 4.2](dqn_training.md) adds two opt-in constructor settings. `interval_gamma` weights each half-second reward from the beginning of the returned interval and retains the undiscounted value in info. `stop_at_locked_limit=True` disables bootstrapping at truncated boundaries without an eligible proposal. Both settings default to the original Phase 4.1 behavior.
 

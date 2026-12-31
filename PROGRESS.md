@@ -1,3 +1,13 @@
+# Phase 4.4.1 complete
+
+Implemented [AI V2 — Double DQN](docs/double_dqn_phase441.md), preserving AI V1 — DQN and the original reward, timing and training schedule. Verified archived configuration and every initial weight tensor. Ran exactly once with `-m training.parallel --workers 4 --config training/phase441.json --output outputs/ddqn_phase441`. In 1,340.37 active seconds the learner completed 50,000 valid transitions, 12,001 updates and 320 episodes plus four partial episodes. Zero failures or discards. Monitoring delay fell from 103.40 to 64.51 s at 45,000 and finished at 65.01 s.
+
+Ran `-m benchmarks.phase441` in two groups (three workers for references and four for the locked exports), `-m benchmarks.phase441_branches` for best and double_best, `-m benchmarks.phase441_discount`, `-m benchmarks.phase441_report` and `-m benchmarks.phase441_diagnostics`. Verified 39 matched hashes, 390 evaluations, all original measurements excluding timings, 374 exact-discount transitions and 1,536,128 individual replay draws. All replay and reload checks passed. No supervised deadline breaches or safety failures. [Full comparison](docs/double_dqn_phase441_results.md) gives 59.06 s for selected AI V2 versus 58.59 for AI V1, 60.29 for legal-HOLD and 43.93 for V5 — Congestion Aware. AI V2 chose HOLD at 99.21% of multiple-option decisions. Of 37 voluntary endings, 34 were in low traffic. No AI model was registered for live use.
+
+The sandbox blocked loopback initially. With local TCP, `scripts/check_environment.py`, `-m pip check`, `-m pytest -q --tb=short` (210 tests twice), `-m benchmarks.preliminary` (259/649/265/309 crossings), `-m benchmarks.safety` (22 cases), `-m benchmarks.phase43_audit` and `-m benchmarks.phase441_regression` (650 non-timing rows) passed. Nine focused tests passed after publishing the measured catalog means locally. Frontend `npm.cmd test` (17), `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build` passed with a bundle-size warning. Server-rendered controls showed four live choices and expected badges. No browser was connected for visual review. No orphan SUMO processes remained.
+
+Models, raw logs, cases and plots stay in ignored outputs. Stop at 4.4.1. Consider a separate controlled test of exact within-interval discounting. No Phase 5 seeds used.
+
 # Phase 4.3 complete
 
 Investigated the saved smoke model with `-m benchmarks.phase43 initial`. On five fixed seed-20000 profiles it chose HOLD at 1,565 of 1,571 free choices. All 152 completed greens ended under mandatory supervision. Rewards and controllers remain unchanged. See the [experiment protocol and commands](docs/dqn_phase43.md).

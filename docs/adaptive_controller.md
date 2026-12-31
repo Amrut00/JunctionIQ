@@ -1,6 +1,6 @@
-# Phase 3.3 · Pressure and delay at an isolated junction
+# Phase 3.3 · V4 — Adaptive Priority
 
-[Adaptive](../junctioniq/controllers/adaptive.py) is an offline, deterministic, pressure-inspired heuristic. It compares occupied approaches even when every approach has continuous traffic. The runner and [dashboard](dashboard.md) default to native fixed time. Choose Pressure & Delay Adaptive to inspect this policy live.
+[V4 — Adaptive Priority](../junctioniq/controllers/adaptive.py) is an offline, deterministic, pressure-inspired heuristic. It compares occupied approaches even when every approach has continuous traffic. The runner and [dashboard](dashboard.md) default to native fixed time. Choose Pressure & Delay Adaptive to inspect this policy live.
 
 ## Reproduce
 
@@ -55,7 +55,7 @@ Only the [safety engine](controller_design.md) authorizes actions. It independen
 
 Use the [unchanged Phase 3.2 profiles, input generation and measurements](vehicle_actuated.md). SUMO, TraCI and sumolib 1.29.0, extended network, seeds 42 and 123, 900 s each, no warm-up or drain. The [benchmark](../benchmarks/adaptive.py) parses a fresh copy of the same serialized route XML per arm and checks its SHA-256. No Phase 5 seeds were used.
 
-Native fixed, supervised cyclic, three-second actuated, final adaptive and the initial adaptive design run on all 13 profiles. Three component removals run on five profiles. Each shares the supervisor except native. The final matrix contains 160 runs. An earlier 134-run matrix identified the short-green problem. The final matrix repeats those arms, so observations from the two matrices are never pooled.
+V1 — Fixed Timer, V2 — Smart Cyclic, V3 — Traffic Responsive, V4 — Adaptive Priority and the initial adaptive design run on all 13 profiles. Three component removals run on five profiles. Each shares the supervisor except native. The final matrix contains 160 runs. An earlier 134-run matrix identified the short-green problem. The final matrix repeats those arms, so observations from the two matrices are never pooled.
 
 The benchmark overwrites five local tables in `outputs/adaptive/`. A single-profile run with `--scenario heavy` replaces them with a subset.
 
@@ -87,7 +87,7 @@ Delay includes stopped time for all inserted vehicles and pending vehicle-second
 
 ### Delay per due vehicle (s)
 
-| Profile | Native | Cyclic | Actuated | Adaptive | vs native | vs actuated |
+| Profile | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | vs native | vs actuated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Low | 37.54 | 27.15 | 17.40 | 15.17 | -59.57% | -12.77% |
 | Balanced | 36.63 | 35.17 | 33.39 | 27.76 | -24.23% | -16.87% |
@@ -105,7 +105,7 @@ Delay includes stopped time for all inserted vehicles and pending vehicle-second
 
 ### Completed crossings
 
-| Profile | Native | Cyclic | Actuated | Adaptive | vs native | vs actuated |
+| Profile | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | vs native | vs actuated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Low | 66.50 | 66.50 | 68.50 | 68.50 | +3.01% | +0.00% |
 | Balanced | 285.50 | 288.00 | 290.00 | 290.50 | +1.75% | +0.17% |
@@ -182,9 +182,9 @@ All 160 runs had zero collisions, teleports, uncleared handovers and unaccounted
 
 | Arm | Fairness overrides | Safety overrides | Policy µs/call | Engine µs/tick |
 | --- | ---: | ---: | ---: | ---: |
-| Cyclic | 382 | 18 | 2.04 | 66.40 |
-| Actuated | 295 | 25 | 14.29 | 69.83 |
-| Adaptive | 12 | 21 | 81.72 | 79.32 |
+| V2 — Smart Cyclic | 382 | 18 | 2.04 | 66.40 |
+| V3 — Traffic Responsive | 295 | 25 | 14.29 | 69.83 |
+| V4 — Adaptive Priority | 12 | 21 | 81.72 | 79.32 |
 
 The [22-case safety matrix](safety_validation.md) matched all prior non-latency results including 256 changes, 81 verified releases and minimum green/yellow/all-red of 10/3/6 s. In a separate deterministic four-way stress test we deliberately withheld clearance for an additional 0.5 s at a tight reservation. One unavoidable red interval reached 90.5 s. Its unblocked counterpart met the target. Both had zero avoidable misses. Clearance always takes precedence. These are simulated observations only.
 

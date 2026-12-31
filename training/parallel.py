@@ -42,7 +42,7 @@ def train(cfg: Config, root: Path, workers: int = 4, resume: bool = False,
                  scenarios={s: dict(episodes=0, steps=0, seconds=0.) for s in cfg.scenarios})
     if resume:
         saved = load(root/"latest.pt")
-        if saved["config"] != asdict(cfg) or saved["progress"]["workers"] != workers:
+        if Config(**saved["config"]) != cfg or saved["progress"]["workers"] != workers:
             raise ValueError("Keep the original configuration and worker count")
         state = restore(agent, saved)
         rng.bit_generator.state = state["rng"]
@@ -55,6 +55,9 @@ def train(cfg: Config, root: Path, workers: int = 4, resume: bool = False,
                 if sum(1 for _ in csv.DictReader(stream)) != agent.steps:
                     raise ValueError("Action log and checkpoint disagree. Check the budget before recovery.")
     log = Log(root, agent, False)
+    if cfg.algorithm == "double_dqn":
+        from .diagnostics import PanelAudit, SampleAudit
+        agent.audit = SampleAudit(root, agent.updates * cfg.batch)
     prior, start = state["elapsed"], perf_counter()
     process = psutil.Process()
     psutil.cpu_percent()
@@ -79,7 +82,9 @@ def train(cfg: Config, root: Path, workers: int = 4, resume: bool = False,
         results = []
         for name in cfg.validation:
             config, routes = profile(name, cfg.validation_seed, cfg.duration)
-            row = measure(config, ET.tostring(routes), "dqn", agent, light=True)[0]
+            observer = PanelAudit(agent) if agent.audit else None
+            row = measure(config, ET.tostring(routes), cfg.algorithm, agent, light=True,
+                          observer=observer)[0]
             log.row("validation", agent.steps, **row)
             results.append(row)
         score = sum(v["mean_inclusive_s"] for v in results)/len(results)
@@ -161,7 +166,8 @@ def train(cfg: Config, root: Path, workers: int = 4, resume: bool = False,
                         log.row("actions", agent.steps, worker=j, scenario=name, seed=episode["seed"],
                                 forced=int(sum(masks[j])==1), requested=action, executed=info["executed"],
                                 override=int(info["intervention"]), duration=info["elapsed_s"],
-                                bootstrap=info["bootstrap"], truncated=result[3])
+                                bootstrap=info["bootstrap"], truncated=result[3],
+                                **({"explored": int(agent.explored[j])} if agent.audit else {}))
                         if summary:
                             log.row("episodes", agent.steps, worker=j, scenario=name,
                                     seed=episode["seed"], **summary)
@@ -206,10 +212,13 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("training/phase43.json"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--algorithm", choices=("dqn", "double_dqn"))
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--pilot", action="store_true")
     args = parser.parse_args()
     params = json.loads(args.config.read_text())
+    if args.algorithm:
+        params["algorithm"] = args.algorithm
     if args.pilot:
         params.update(budget=400, warmup=128, checkpoint=400, duration=300)
     train(Config(**params), args.output, args.workers, args.resume, args.pilot)

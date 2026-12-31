@@ -138,6 +138,7 @@ def main():
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--algorithm", choices=("dqn", "double_dqn"))
     parser.add_argument("--scenarios", nargs="+")
     parser.add_argument("--tensorboard", action="store_true")
     for key in ("budget", "seed", "evaluate", "checkpoint", "threads"):

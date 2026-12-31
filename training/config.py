@@ -29,8 +29,11 @@ class Config:
     evaluate: int = 5000
     checkpoint: int = 1000
     threads: int = 1
+    algorithm: str = "dqn"
 
     def __post_init__(self):
+        if self.algorithm not in ("dqn", "double_dqn"):
+            raise ValueError("Unknown DQN algorithm")
         for name in ("hidden", "scenarios", "validation"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         for group in (self.scenarios, self.validation):

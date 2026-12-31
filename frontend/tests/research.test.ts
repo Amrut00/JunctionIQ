@@ -1,7 +1,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { delta, synchronized, readable } from "../src/research.ts";
+import {
+	controllerInfo,
+	delta,
+	synchronized,
+	readable,
+} from "../src/research.ts";
 import { csv } from "../src/insights/data.ts";
+test("comparison exports retain identifiers and presentation metadata", () => {
+	const options = {
+		controllers: [
+			{
+				id: "native",
+				name: "V1 — Fixed Timer",
+				badges: ["Baseline"],
+				description: "",
+				live: true,
+				supervised: false,
+				config: {},
+			},
+		],
+		scenarios: [],
+		speeds: [],
+	};
+	const a = controllerInfo(options, "native");
+	assert.equal(a.id, "native");
+	assert.match(csv({ a }), /V1 — Fixed Timer/);
+	assert.deepEqual(a.badges, ["Baseline"]);
+	assert.equal(controllerInfo(options, "historic").name, "historic");
+});
 test("comparison requires both clocks and the next sequence", () => {
 	assert.ok(synchronized(4, [2, 2], 4));
 	assert.ok(!synchronized(4, [2, 2.5], 4));

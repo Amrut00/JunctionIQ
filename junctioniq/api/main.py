@@ -3,6 +3,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import logging
 
+from junctioniq.common.catalog import validation
 from junctioniq.controllers.registry import REGISTRY
 from .research import Pair, results
 from contextlib import asynccontextmanager, suppress
@@ -129,7 +130,8 @@ async def health():
 
 @app.get("/scenarios")
 async def scenarios():
-    return dict(scenarios=SCENARIOS, controllers=[v.public(k) for k, v in REGISTRY.items()], speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
+    return dict(scenarios=SCENARIOS, validation=validation(),
+                controllers=[v.public(k) for k, v in REGISTRY.items()], speeds=SPEEDS, networks=["extended", "legacy"], step_s=.5)
 
 
 @app.get("/simulation/{resource}")

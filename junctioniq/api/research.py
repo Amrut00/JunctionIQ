@@ -107,7 +107,7 @@ def results(path=None):
                     or row["demand_sha256"] != expect[key]):
                 raise ValueError("Invalid matched results")
             seen.add(identity)
-            for k in row.keys() - set(KEYS):
+            for k in row.keys() - set(KEYS) - {"controller_name", "controller_badges"}:
                 if row[k] == "":
                     row[k] = None
                 else:

@@ -29,23 +29,29 @@ The dashboard uses HTTP at `http://127.0.0.1:8000` and WebSocket at `ws://127.0.
 2. Choose Heavy or U-turn heavy. Changing the scenario, seed or duration initializes a fresh paused generation for **all clients**. Apply a number with Enter or by leaving its field. Reset preserves the current configuration. Restart after the horizon starts a new run.
 3. Scroll to zoom at the pointer, drag to pan, or use the camera buttons. Reset camera restores the close junction view. Fit network includes the full approach lengths. Fullscreen expands the map. Use Escape to return. Settings toggles the north marker.
 4. Open another tab and step from either client. Refresh to rejoin the live session. Stop the backend to verify that the scene clears and the client retries. Restart the backend to receive the new generation. Failed WebSocket connection attempts can appear in the browser console while offline.
-5. Switch from Fixed Time to Vehicle Actuated, Pressure & Delay Adaptive or Saturation (experimental). Each change starts a fresh paused extended-network generation for all viewers, retaining scenario, seed, duration and playback speed. At completion, accept the export prompt to download JSON before replacement. Declining offers a second confirmation to discard. Use Report for CSV.
+5. Switch from V1 — Fixed Timer to V3 — Traffic Responsive, V4 — Adaptive Priority or V5 — Congestion Aware. Each change starts a fresh paused extended-network generation for all viewers, retaining scenario, seed, duration and playback speed. At completion, accept the export prompt to download JSON before replacement. Declining offers a second confirmation to discard. Use Report for CSV.
+
+## Controller names and validation
+
+Version numbers show development order. The live dropdown retains V1, V3, V4 and V5. V2 is available in Compare and Benchmarks. The [controller catalog](../README.md#controller-catalog) maps IDs to names. AI V1 — DQN and AI V2 — Double DQN appear only in offline results. Compare exports keep the original IDs in config and add names and badges in controllers. Decision and report exports retain IDs alongside display names.
+
+Expand **Phase 4.4.1 · Matched validation ranking** in Benchmarks for the published validation results. Best Overall uses the lowest mean inclusive delay per due vehicle, averaging seeds 20000–20002 and then the ten primary profiles equally. Selected AI checkpoints enter this ranking. The badge stays fixed when filtering the separate development table. Latest denotes development order within each family. Experimental indicates research status, including V5.
 
 ## Controller decisions
 
-Fixed Time shows the scheduled indication, elapsed time and actual countdown. For a supervised green, read the minimum lock, competing cap and next review. The 45 s cap applies under competition. A resting green can last longer. A pending transition can appear on the final step of the old signal. Yellow and all-red show mandatory time, with a separate message while rear clearance is unverified.
+V1 — Fixed Timer shows the scheduled indication, elapsed time and actual countdown. For a supervised green, read the minimum lock, competing cap and next review. The 45 s cap applies under competition. A resting green can last longer. A pending transition can appear on the final step of the old signal. Yellow and all-red show mandatory time, with a separate message while rear clearance is unverified.
 
 Open **Controller decisions** on the map. The timestamp on a proposal can differ from the live clock. Compare the request, acceptance, applied action and stage change. An accepted request starts yellow. Release of the next green requires a separate clearance check. The fixed program shows scheduled phases only.
 
-- **Vehicle Actuated** shows the most recent green evaluation, stop-line presence, passage timestamp, gap and threshold, competing directions and next cyclic call.
-- **Saturation (experimental)** shows the demand mode and, during competing congested service, the proposed budget and lane recovery. Expand Calculation for front counts and residual streaks. Scores explain the underlying adaptive proposal. In congestion, read the service explanation and final supervisor action. In Compare, controller changes restart the pair automatically. Apply updates seed and duration. Use Reset pair to repeat unchanged inputs.
-- **Pressure & Delay Adaptive** shows all four priorities with served and proposed labels. Expand Calculation to inspect weighted pressure, urgency and forecast, discharge and saturation. These are detector-zone scores, not probabilities. The 100 m sensor can miss upstream backlog. Sidebar queue totals include full incoming lanes.
+- **V3 — Traffic Responsive** shows the most recent green evaluation, stop-line presence, passage timestamp, gap and threshold, competing directions and next cyclic call.
+- **V5 — Congestion Aware** shows the demand mode and, during competing congested service, the proposed budget and lane recovery. Expand Calculation for front counts and residual streaks. Scores explain the underlying adaptive proposal. In congestion, read the service explanation and final supervisor action. In Compare, controller changes restart the pair automatically. Apply updates seed and duration. Use Reset pair to repeat unchanged inputs.
+- **V4 — Adaptive Priority** shows all four priorities with served and proposed labels. Expand Calculation to inspect weighted pressure, urgency and forecast, discharge and saturation. These are detector-zone scores, not probabilities. The 100 m sensor can miss upstream backlog. Sidebar queue totals include full incoming lanes.
 - **Supervision** shows service clocks, observed calls, overrides and sensor fallbacks. Tight means at most 28 s of the 90 s approach target remains, enough for one minimum green plus two normal transitions at the boundary. It is a warning, not an individual crossing deadline. Faults stop the live worker and surface an error. Reset to recover.
 - **History** opens a stable newest-first page. Use Latest to resample, Older decisions to page, and Export JSON to download the filter across the retained 4,096-event window. Pausing freezes the export population.
 
 ## Compare
 
-This tab starts two independent local SUMO simulations from identical route bytes. The live session continues separately. Choose A and B, including the optional supervised cyclic reference. Changing a dropdown starts a new pair. Apply commits numeric fields. The hash label identifies the shared demand. Play, pause, step, speed and reset operate on the pair. Drag and scroll independently, or select Link cameras. Fit both displays the full approaches. Maximize either view for inspection.
+This tab starts two independent local SUMO simulations from identical route bytes. The live session continues separately. Choose A and B, including the optional V2 — Smart Cyclic reference. Changing a dropdown starts a new pair. Apply commits numeric fields. The hash label identifies the shared demand. Play, pause, step, speed and reset operate on the pair. Drag and scroll independently, or select Link cameras. Fit both displays the full approaches. Maximize either view for inspection.
 
 **Compare metrics** opens the queue or crossing trend for the most recent 120 simulated seconds, plus a table of current totals or one selected direction. Changes are B minus A and 100 times that difference divided by A. Blank percentages indicate zero or missing references. Arrows show preferred direction. Counts of improved and regressed metrics do not establish an overall winner. Export JSON or CSV for the current timestamp and all directions. At completion the summary opens automatically. Leaving Compare or refreshing releases both runs. The shared session is unaffected.
 
@@ -65,9 +71,9 @@ Headless Chrome with WebGL, 1366×768, simulated playback set to 20×. Three-sec
 
 | Run | Draw frames/s per map | JS heap MiB |
 | --- | ---: | ---: |
-| Balanced adaptive | 59.5 | 14.5 |
-| Heavy adaptive | 59.0 | 15.1 |
-| Balanced fixed vs adaptive | 60.0 / 60.3 | 14.0 |
+| Balanced V4 — Adaptive Priority | 59.5 | 14.5 |
+| Heavy V4 — Adaptive Priority | 59.0 | 15.1 |
+| Balanced V1 — Fixed Timer vs V4 — Adaptive Priority | 60.0 / 60.3 | 14.0 |
 | Same pair with analytics | 56.1 / 56.1 | 14.9 |
 | After four pair resets, analytics open | 59.6 / 59.6 | 15.6 |
 

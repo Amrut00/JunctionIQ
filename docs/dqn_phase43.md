@@ -1,4 +1,4 @@
-# Phase 4.3 · Initial DQN experiment
+# Phase 4.3 · AI V1 — DQN experiment
 
 ## Protocol recorded before the primary run
 
@@ -12,51 +12,51 @@ The archived 3,200 transitions include 576 forced states (18%). Low alone contri
 
 ### Matched diagnosis
 
-The first five columns give delay per scheduled vehicle in seconds. The remaining columns show mean crossings per run, total missed vehicle-green opportunities and maximum demand-bearing red in seconds. Each arm used the same demand hashes. Native Fixed Time has a scheduled cycle and no policy decisions or intervention counts.
+The first five columns give delay per scheduled vehicle in seconds. The remaining columns show mean crossings per run, total missed vehicle-green opportunities and maximum demand-bearing red in seconds. Each arm used the same demand hashes. V1 — Fixed Timer has a scheduled cycle and no policy decisions or intervention counts.
 
 | Controller | Balanced | Heavy | Near saturation | Directional | U-turn | Crossed | Missed | Red |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Native | 35.81 | 105.47 | 47.80 | 79.54 | 85.46 | 397.2 | 1275 | 93 |
-| Cyclic | 36.18 | 108.46 | 48.06 | 74.35 | 85.70 | 393.2 | 1349 | 90 |
-| Actuated | 30.16 | 113.69 | 46.27 | 36.67 | 84.44 | 403.2 | 1274 | 90 |
-| Adaptive | 23.94 | 116.42 | 50.61 | 27.83 | 81.25 | 398.2 | 1620 | 86 |
-| Saturation | 23.94 | 108.27 | 50.71 | 27.83 | 75.48 | 404.6 | 1219 | 90 |
-| Initial | 54.17 | 155.67 | 93.87 | 95.01 | 118.25 | 338.8 | 2593 | 90 |
-| Smoke | 38.68 | 106.10 | 55.80 | 57.75 | 86.40 | 401.8 | 1361 | 90 |
+| V1 — Fixed Timer | 35.81 | 105.47 | 47.80 | 79.54 | 85.46 | 397.2 | 1275 | 93 |
+| V2 — Smart Cyclic | 36.18 | 108.46 | 48.06 | 74.35 | 85.70 | 393.2 | 1349 | 90 |
+| V3 — Traffic Responsive | 30.16 | 113.69 | 46.27 | 36.67 | 84.44 | 403.2 | 1274 | 90 |
+| V4 — Adaptive Priority | 23.94 | 116.42 | 50.61 | 27.83 | 81.25 | 398.2 | 1620 | 86 |
+| V5 — Congestion Aware | 23.94 | 108.27 | 50.71 | 27.83 | 75.48 | 404.6 | 1219 | 90 |
+| AI V1 — DQN (initial) | 54.17 | 155.67 | 93.87 | 95.01 | 118.25 | 338.8 | 2593 | 90 |
+| AI V1 — DQN (smoke) | 38.68 | 106.10 | 55.80 | 57.75 | 86.40 | 401.8 | 1361 | 90 |
 
 Count a proposal opportunity on a green decision grid from 10 s through the last instant before the horizon. Remove the duplicate current-direction request. Free means at least two legal actions. Risk flags a remaining service margin of at most the 9 s intergreen plus one proposal interval, a descriptive proxy. The supervisor also considers future service orders. Changes count on-grid green endings including overrides. Between counts overrides outside these opportunities. All such events in this diagnostic were off grid. Vectors give counts in HOLD, north, east, south, west order. Executed refers to the immediate action at the same boundary. A later supervisor switch never becomes a replay action.
 
 | Arm | Opportunities | Free | Forced | At risk | Changes | Between | Requests | Executed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| Cyclic | 330 | 314 | 16 | 140 | 56 | 103 | 282/8/9/13/18 | 274/11/12/14/19 |
-| Actuated | 332 | 310 | 22 | 104 | 81 | 84 | 267/17/13/17/18 | 251/22/18/19/22 |
-| Adaptive | 350 | 343 | 7 | 10 | 178 | 4 | 172/48/44/43/43 | 172/48/44/43/43 |
-| Saturation | 1391 | 1303 | 88 | 127 | 170 | 2 | 1223/46/42/40/40 | 1221/46/44/40/40 |
-| Initial | 1145 | 1013 | 132 | 137 | 180 | 5 | 965/45/37/39/59 | 965/45/37/39/59 |
-| Smoke | 1652 | 1571 | 81 | 126 | 62 | 90 | 1590/14/12/19/17 | 1590/14/12/19/17 |
+| V2 — Smart Cyclic | 330 | 314 | 16 | 140 | 56 | 103 | 282/8/9/13/18 | 274/11/12/14/19 |
+| V3 — Traffic Responsive | 332 | 310 | 22 | 104 | 81 | 84 | 267/17/13/17/18 | 251/22/18/19/22 |
+| V4 — Adaptive Priority | 350 | 343 | 7 | 10 | 178 | 4 | 172/48/44/43/43 | 172/48/44/43/43 |
+| V5 — Congestion Aware | 1391 | 1303 | 88 | 127 | 170 | 2 | 1223/46/42/40/40 | 1221/46/44/40/40 |
+| AI V1 — DQN (initial) | 1145 | 1013 | 132 | 137 | 180 | 5 | 965/45/37/39/59 | 965/45/37/39/59 |
+| AI V1 — DQN (smoke) | 1652 | 1571 | 81 | 126 | 62 | 90 | 1590/14/12/19/17 | 1590/14/12/19/17 |
 
 HOLD streaks start at the first eligible HOLD and run until a switch, changed request or horizon. HOLD and green columns show mean of episode means / observed maximum in seconds. Ending counts show supervisor / voluntary, including forced agreements in the supervisor count. Rates give overrides per hour / per completed green / per opportunity, pooled over 1.25 h per arm. Different cadences affect the opportunity denominator.
 
 | Arm | HOLD | Green | Endings | Fairness | Safety |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Cyclic | 7.38/10 | 19.25/24 | 113/46 | 88.8/0.698/0.336 | 0 |
-| Actuated | 9.07/30 | 18.11/41 | 100/65 | 80/0.606/0.301 | 0 |
-| Adaptive | 7.54/34 | 15.63/45 | 5/178 | 2.4/0.016/0.009 | 0.8/0.0055/0.0029 |
-| Saturation | 7.22/35 | 17.19/45 | 66/106 | 2.4/0.017/0.002 | 0.8/0.0058/0.0007 |
-| Initial | 15.17/31 | 15.45/41 | 112/73 | 4/0.027/0.004 | 0 |
-| Smoke | 15.75/35 | 20.45/45 | 152/0 | 71.2/0.586/0.054 | 0.8/0.0066/0.0006 |
+| V2 — Smart Cyclic | 7.38/10 | 19.25/24 | 113/46 | 88.8/0.698/0.336 | 0 |
+| V3 — Traffic Responsive | 9.07/30 | 18.11/41 | 100/65 | 80/0.606/0.301 | 0 |
+| V4 — Adaptive Priority | 7.54/34 | 15.63/45 | 5/178 | 2.4/0.016/0.009 | 0.8/0.0055/0.0029 |
+| V5 — Congestion Aware | 7.22/35 | 17.19/45 | 66/106 | 2.4/0.017/0.002 | 0.8/0.0058/0.0007 |
+| AI V1 — DQN (initial) | 15.17/31 | 15.45/41 | 112/73 | 4/0.027/0.004 | 0 |
+| AI V1 — DQN (smoke) | 15.75/35 | 20.45/45 | 152/0 | 71.2/0.586/0.054 | 0.8/0.0066/0.0006 |
 
 Mean green allocation (s) / delay (s) / crossings by approach. The initial west bias largely disappeared. Waiting for enforced changes can lengthen productive greens and reduce transition losses, but the smoke network left much of the scheduling to the interlock. Its directional delay still exceeded twice the adaptive result.
 
 | Arm | North | East | South | West |
 | --- | --- | --- | --- | --- |
-| Native | 160/81.9/113.4 | 160/55.1/94.6 | 160/68.7/102.2 | 141/57.4/87 |
-| Cyclic | 162.5/80.6/110.8 | 151.5/55.8/93.2 | 150.5/68.9/96.4 | 150.9/59.4/92.8 |
-| Actuated | 177.2/64.3/123.8 | 146.8/58.2/94.4 | 142/70/93.4 | 137/56.2/91.6 |
-| Adaptive | 176.7/58.1/124.4 | 136.2/57/94 | 133.6/71.8/91.8 | 126.7/54.5/88 |
-| Saturation | 178.7/52.9/124.4 | 140.8/54.3/95.2 | 139.4/71.3/93.4 | 132.5/51.9/91.6 |
-| Initial | 133.8/114.5/95 | 83.4/119.6/68.8 | 80.2/127.1/71.4 | 271/20.1/103.6 |
-| Smoke | 185.7/70.4/122.4 | 150.2/62.4/98 | 150.1/72.5/93.4 | 141.1/60.7/88 |
+| V1 — Fixed Timer | 160/81.9/113.4 | 160/55.1/94.6 | 160/68.7/102.2 | 141/57.4/87 |
+| V2 — Smart Cyclic | 162.5/80.6/110.8 | 151.5/55.8/93.2 | 150.5/68.9/96.4 | 150.9/59.4/92.8 |
+| V3 — Traffic Responsive | 177.2/64.3/123.8 | 146.8/58.2/94.4 | 142/70/93.4 | 137/56.2/91.6 |
+| V4 — Adaptive Priority | 176.7/58.1/124.4 | 136.2/57/94 | 133.6/71.8/91.8 | 126.7/54.5/88 |
+| V5 — Congestion Aware | 178.7/52.9/124.4 | 140.8/54.3/95.2 | 139.4/71.3/93.4 | 132.5/51.9/91.6 |
+| AI V1 — DQN (initial) | 133.8/114.5/95 | 83.4/119.6/68.8 | 80.2/127.1/71.4 | 271/20.1/103.6 |
+| AI V1 — DQN (smoke) | 185.7/70.4/122.4 | 150.2/62.4/98 | 150.1/72.5/93.4 | 141.1/60.7/88 |
 
 ## Training and recovery
 
@@ -184,15 +184,15 @@ The table below averages the ten training profiles equally over the three valida
 
 | Controller | Delay s | Crossings | P95 s | Max wait s | Pending | Missed | Worst direction s | Fairness/h | Mandatory endings |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Fixed Time | 57.47 | 332.43 | 149.14 | 209.70 | 8.90 | 150.20 | 71.49 | n/a | n/a |
-| Supervised Cyclic | 56.62 | 331.17 | 151.59 | 213.37 | 9.63 | 163.20 | 70.11 | 77.87 | 596/947 |
-| Vehicle Actuated | 48.06 | 338.30 | 119.90 | 160.37 | 8.50 | 146.73 | 58.39 | 61.33 | 473/1017 |
-| Pressure and Delay Adaptive | 46.53 | 335.90 | 118.59 | 166.45 | 10.73 | 186.07 | 56.42 | 2.53 | 30/1095 |
-| Saturation-Aware Adaptive | **43.93** | **340.77** | **112.17** | **159.93** | **8.17** | **139.00** | **54.08** | 2.80 | 208/1060 |
-| Selected DQN | 58.59 | 331.67 | 150.01 | 221.08 | 8.63 | 179.23 | 73.85 | 46.00 | 883/883 |
-| Final DQN | 58.65 | 331.80 | 151.68 | 224.62 | 8.70 | 179.50 | 73.94 | 40.67 | 859/893 |
+| V1 — Fixed Timer | 57.47 | 332.43 | 149.14 | 209.70 | 8.90 | 150.20 | 71.49 | n/a | n/a |
+| V2 — Smart Cyclic | 56.62 | 331.17 | 151.59 | 213.37 | 9.63 | 163.20 | 70.11 | 77.87 | 596/947 |
+| V3 — Traffic Responsive | 48.06 | 338.30 | 119.90 | 160.37 | 8.50 | 146.73 | 58.39 | 61.33 | 473/1017 |
+| V4 — Adaptive Priority | 46.53 | 335.90 | 118.59 | 166.45 | 10.73 | 186.07 | 56.42 | 2.53 | 30/1095 |
+| V5 — Congestion Aware | **43.93** | **340.77** | **112.17** | **159.93** | **8.17** | **139.00** | **54.08** | 2.80 | 208/1060 |
+| AI V1 — DQN (best) | 58.59 | 331.67 | 150.01 | 221.08 | 8.63 | 179.23 | 73.85 | 46.00 | 883/883 |
+| AI V1 — DQN (final) | 58.65 | 331.80 | 151.68 | 224.62 | 8.70 | 179.50 | 73.94 | 40.67 | 859/893 |
 
-The selected model added 1.13 s (+1.96%) relative to fixed time and 14.67 s (+33.39%) relative to saturation. Final added 1.19 s (+2.07%) and 14.73 s (+33.53%). Neither beat the strongest conventional reference on any training profile. Selected improved over fixed time only for directional imbalance and sudden surge. Its near-saturation delay rose to 54.90 s versus 45.26 s for saturation. Under heavy demand, saturation also achieved the lowest delay.
+The selected model added 1.13 s (+1.96%) relative to V1 — Fixed Timer and 14.67 s (+33.39%) relative to saturation. Final added 1.19 s (+2.07%) and 14.73 s (+33.53%). Neither beat the strongest conventional reference on any training profile. Selected improved over fixed time only for directional imbalance and sudden surge. Its near-saturation delay rose to 54.90 s versus 45.26 s for saturation. Under heavy demand, saturation also achieved the lowest delay.
 
 The selected model held at 9,833/9,870 free decisions. Its 345 fairness and 11 safety overrides all occurred between proposal opportunities. It accepted the only legal destination at 490 endings. In the remaining 37 mandatory changes it had a destination choice. It never voluntarily ended a green. Final logged 305 fairness and two safety overrides, with 34 voluntary changes. The lower override rate of the selected model compared with cyclic or actuated control does not imply greater autonomy.
 
@@ -202,4 +202,4 @@ Single and reversal effectively removed sustained competition. All supervised ar
 
 The selected and final exports reproduced monitoring measurements on seed 20000. Full restoration and the latest and final inference exports produced exactly equal Q-values on 500 replay observations. Across seeds 20001 and 20002 on the same five profiles the selected and final delays were 72.82 and 72.75 s. The ranking reversed narrowly. Different schedules can change difficulty, and the selection seed was reused 11 times. The evidence is insufficient to attribute the gap to overfitting. One initialization and three validation seeds cannot establish statistical superiority. Phase 5 data remain untouched.
 
-Retain the conventional controllers. In a separately authorized Double DQN study, compare online masked action selection with target-network valuation against this standard DQN baseline. Keep reward, valid-transition budget, timing, supervision and matched seeds fixed. Log the gap between HOLD and the strongest legal switch on free decisions, separate forced and free TD errors and stratify by time to the next deadline. Check performance over independent learner seeds before drawing conclusions. Double DQN may address maximization bias. It does not directly address the incentive to delegate scheduling. Investigate replay weighting or reward changes separately, after isolating the algorithm effect.
+The [Phase 4.4.1 follow-up](double_dqn_phase441.md) implements the following recommendation from Phase 4.3. Retain the conventional controllers. In a separately authorized Double DQN study, compare online masked action selection with target-network valuation against this standard DQN baseline. Keep reward, valid-transition budget, timing, supervision and matched seeds fixed. Log the gap between HOLD and the strongest legal switch on free decisions, separate forced and free TD errors and stratify by time to the next deadline. Check performance over independent learner seeds before drawing conclusions. Double DQN may address maximization bias. It does not directly address the incentive to delegate scheduling. Investigate replay weighting or reward changes separately, after isolating the algorithm effect.

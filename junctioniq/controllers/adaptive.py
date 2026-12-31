@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from math import isfinite
 
+from junctioniq.common.catalog import NAMES
 from junctioniq.common.observations import Approach, DIRECTIONS, Flow, Observation
 from junctioniq.controllers import Action, DetectorUnavailable
 from junctioniq.controllers.actuated import successors, usable
@@ -56,7 +57,7 @@ def validate(obs: Observation) -> None:
 
 
 class Adaptive:
-    name = "Pressure and delay"
+    name = NAMES["adaptive"]
 
     def __init__(self, config: AdaptiveConfig = AdaptiveConfig(), timing: Timing = Timing()):
         self.config = config

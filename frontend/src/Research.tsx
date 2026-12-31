@@ -8,10 +8,12 @@ import {
 	RotateCcw,
 	Scan,
 } from "lucide-react";
+import { Badges } from "./Badges.tsx";
 import { api, type Session } from "./useSession.ts";
 import { sides, type Frame, type Geometry, type Options } from "./types.ts";
 import { Scene } from "./render/scene.ts";
 import {
+	controllerInfo,
 	number,
 	signed,
 	measures,
@@ -46,8 +48,14 @@ type Packet = {
 	hash: string;
 	finished: boolean;
 };
-const find = (options: Options, id: string) =>
-	options.controllers.find((c) => c.id === id)?.name;
+function controllerLabel(options: Options, id: string) {
+	const { name, badges } = controllerInfo(options, id);
+	return (
+		<span title={options.validation?.criterion}>
+			{name} <Badges labels={badges} />
+		</span>
+	);
+}
 function Choice({
 	title,
 	value,
@@ -177,10 +185,12 @@ function Chart({ samples }: { samples: number[][] }) {
 	);
 }
 function Analytics({
+	options,
 	data,
 	config,
 	samples,
 }: {
+	options: Options;
 	data: Packet;
 	config: Settings;
 	samples: number[][];
@@ -204,7 +214,16 @@ function Analytics({
 			]),
 		);
 		download(
-			{ config, time_s: data.time_s, demand_sha256: data.hash, metrics },
+			{
+				config,
+				controllers: {
+					a: controllerInfo(options, config.a),
+					b: controllerInfo(options, config.b),
+				},
+				time_s: data.time_s,
+				demand_sha256: data.hash,
+				metrics,
+			},
 			"comparison",
 			format,
 		);
@@ -538,7 +557,8 @@ function Compare({ options }: { options: Options }) {
 						>
 							<div className="line">
 								<b className={i ? "yellow" : "green"}>
-									{i ? "B" : "A"} · {find(options, i ? config.b : config.a)}
+									{i ? "B" : "A"} ·{" "}
+									{controllerLabel(options, i ? config.b : config.a)}
 								</b>
 								<span className="ml-auto">{readable(arm?.signal.stage)}</span>
 								<button
@@ -580,7 +600,12 @@ function Compare({ options }: { options: Options }) {
 				})}
 			</div>
 			{stats && data && (
-				<Analytics config={config} data={data} samples={samples.current} />
+				<Analytics
+					options={options}
+					config={config}
+					data={data}
+					samples={samples.current}
+				/>
 			)}
 		</div>
 	);
@@ -595,6 +620,39 @@ type Result = {
 	cyclic: number | null;
 	actuated: number | null;
 };
+function Validation({ options }: { options: Options }) {
+	const study = options.validation;
+	if (!study) return null;
+	return (
+		<details className="validation">
+			<summary>Phase 4.4.1 · Matched validation ranking</summary>
+			<p>
+				{study.criterion} AI results use selected checkpoints and are offline
+				only.
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th>Controller</th>
+						<th>Delay (s)</th>
+					</tr>
+				</thead>
+				<tbody>
+					{[...study.rows]
+						.sort((a, b) => a.delay_s - b.delay_s)
+						.map((r) => (
+							<tr key={r.id}>
+								<td>
+									{r.name} <Badges labels={r.badges} />
+								</td>
+								<td>{r.delay_s.toFixed(2)}</td>
+							</tr>
+						))}
+				</tbody>
+			</table>
+		</details>
+	);
+}
 function Bench({ options }: { options: Options }) {
 	const [rows, set] = useState<Result[]>(),
 		[scenario, filter] = useState("all"),
@@ -614,8 +672,9 @@ function Bench({ options }: { options: Options }) {
 	if (!rows) return <p>Checking demand hashes…</p>;
 	if (!rows.length)
 		return (
-			<section className="lab">
-				<h2>Matched results unavailable</h2>
+			<section className="lab research">
+				<Validation options={options} />
+				<h2>Development results unavailable</h2>
 				<p>
 					From the project root run this PowerShell command and reopen
 					Benchmarks.
@@ -638,6 +697,7 @@ function Bench({ options }: { options: Options }) {
 	const up = delta(metric, 0, 0).up;
 	return (
 		<div className="lab research bench">
+			<Validation options={options} />
 			<div className="line">
 				<h2>Development benchmarks</h2>
 				<small>
@@ -647,7 +707,7 @@ function Bench({ options }: { options: Options }) {
 			</div>
 			<div className="line setup">
 				<Choice
-					title="Against fixed time"
+					title={`Against ${controllerInfo(options, "native").name}`}
 					items={controllers({
 						...options,
 						controllers: options.controllers.filter(
@@ -704,14 +764,17 @@ function Bench({ options }: { options: Options }) {
 					<b>
 						{measures[metric]} · {up ? "higher" : "lower"} favored
 					</b>
-					<small>Change from native · equal seed means</small>
+					<small>
+						Change from {controllerInfo(options, "native").name} · equal seed
+						means
+					</small>
 				</div>
 				<table>
 					<thead>
 						<tr>
 							<th>Profile</th>
-							<th>Fixed Time</th>
-							<th>{find(options, controller)}</th>
+							<th>{controllerLabel(options, "native")}</th>
+							<th>{controllerLabel(options, controller)}</th>
 							<th>Difference</th>
 							<th>Change</th>
 							<th>Relative change</th>

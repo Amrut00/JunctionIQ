@@ -92,7 +92,7 @@ def behavior(e, duration, interval):
                 safety_opportunity=safety/counts["opportunities"] if counts["opportunities"] else None)
 
 
-def measure(cfg, xml, label, agent=None, light=False, startup=None):
+def measure(cfg, xml, label, agent=None, light=False, startup=None, observer=None):
     entry = REGISTRY.get(label)
     timing = entry.timing if entry else Timing(interval=1)
     encoder = Encoder()
@@ -116,8 +116,11 @@ def measure(cfg, xml, label, agent=None, light=False, startup=None):
                     else:
                         legal = e.legal_green(obs)
                         mask = [a in legal for a in ACTIONS]
-                        index = int(agent.select([encoder.encode(obs)], [mask])[0])
+                        state = encoder.encode(obs)
+                        index = int(agent.select([state], [mask])[0])
                         assert mask[index]
+                        if observer is not None:
+                            observer(obs, state, mask, index)
                         r.resume(ACTIONS[index])
             if trace:
                 trace.sample(r)
@@ -150,6 +153,8 @@ def measure(cfg, xml, label, agent=None, light=False, startup=None):
             t.update(behavior(e, duration, timing.interval), safety_overrides=e.counts["safety"])
         elif trace:
             t["max_green_s"] = max((g for greens in trace.green.values() for g in greens), default=0)
+        if observer is not None:
+            t.update(observer.finish(e, duration))
         return rows
 
 

@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 4.3 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+Phases 0 through 4.4.1 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -11,13 +11,14 @@ Phases 0 through 4.3 are complete. The [live dashboard](docs/dashboard.md) consu
 | 2.2.2 | Detailed analytics | Step-level records, live inspection, charts, demand edits and [fixed-time measurements](docs/metrics.md) |
 | 2.2.3 | Dashboard polish and fairness | Expanded workspace, opt-in overlays, scoped reads, missed greens, approach residence, pending time and matched integration validation |
 | 3.1 | Signal safety and service deadlines | [Independent state machine](docs/controller_design.md), scripted policies and [SUMO validation](docs/safety_validation.md) |
-| 3.2 | Vehicle actuation | [Detector history, gap timing and matched results](docs/vehicle_actuated.md) |
-| 3.3 | Adaptive pressure and delay | [Aggregate discharge, deadline priority, component removal and matched results](docs/adaptive_controller.md) |
+| 3.2 | V3 — Traffic Responsive | [Detector history, gap timing and matched results](docs/vehicle_actuated.md) |
+| 3.3 | V4 — Adaptive Priority | [Aggregate discharge, deadline priority, component removal and matched results](docs/adaptive_controller.md) |
 | 3.4 | Live controller integration | [Decisions, supervision, paired simulations and benchmark explorer](docs/dashboard.md) with [versioned endpoints](docs/backend.md) |
-| 3.5 | Congestion diagnosis | [Matched replays, detector contrasts and experimental service budgets](docs/saturation_research.md) |
+| 3.5 | V5 — Congestion Aware | [Matched replays, detector contrasts and experimental service budgets](docs/saturation_research.md) |
 | 4.1 | RL environment | [Gymnasium interface, reward validation, equivalence and performance](docs/rl_environment.md) |
-| 4.2 | Standard DQN | [Masked learner, replay, checkpoints, short validation and hardware comparison](docs/dqn_training.md) |
+| 4.2 | AI V1 — DQN | [Masked learner, replay, checkpoints, short validation and hardware comparison](docs/dqn_training.md) |
 | 4.3 | Initial DQN training | [Parallel collection, fairness investigation and matched validation](docs/dqn_phase43.md) |
+| 4.4.1 | AI V2 — Double DQN | [Matched HOLD diagnostics, replay, legal-HOLD and paired deviations](docs/double_dqn_phase441.md) |
 | 4 (remaining) | Reinforcement learning | Future full-scale experiments through the same safety layer |
 | 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |

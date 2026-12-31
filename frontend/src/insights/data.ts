@@ -109,6 +109,7 @@ export interface Report {
 	};
 	generation: number;
 	controller: string;
+	badges?: string[];
 	config: { name: string; seed: number; duration: number };
 	time_s: number;
 	summary: Record<string, number>;

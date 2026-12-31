@@ -27,7 +27,7 @@ Python 3.13.2, SUMO and TraCI 1.29.0, extended network, 0.5 s steps. Run from th
 
 Eight diagnostic runs reproduced the seed 42 observations at the reported precision. These are fixed time followed by Phase 3.3.
 
-| Heavy, 900 s | Fixed | Adaptive |
+| Heavy, 900 s | V1 — Fixed Timer | V4 — Adaptive Priority |
 | --- | ---: | ---: |
 | Delay per due vehicle (s) | 109.612 | 123.567 |
 | Crossings / peak queue | 649 / 163 | 618 / 177 |
@@ -78,9 +78,9 @@ Each replay starts at zero with identical XML, verifies preceding switch times a
 
 Full delays were 117.924 and 123.773 s against 123.567. No replay had a fairness override or deadline breach. This identifies effects for these deterministic paths including later decisions. It refutes a blanket claim that extending every productive green helps.
 
-## Saturation-Aware Adaptive
+## V5 — Congestion Aware
 
-The registry ID is `saturation`. Use its factory **and** its one-second timing when constructing a runner. The safety engine still checks every 0.5 s. Other controllers retain their settings. Fixed time stays the default.
+The registry ID is `saturation`. Use its factory **and** its one-second timing when constructing a runner. The safety engine still checks every 0.5 s. Other controllers retain their settings. V1 — Fixed Timer stays the default.
 
 - At each proposal, retain evidence for 15 s inclusive after eight stopped vehicles, five seconds of approach saturation, five stopped on a lane or a stopped lane tail reaching 90% of coverage. Enter with three loaded directions, stay with two, exit below two. Otherwise classify fewer than five vehicles as low, at least 60% on one direction as concentrated and the remainder as moderate. These three labels share the unchanged five-second adaptive proposal logic. Short bursts can activate the memory.
 - During sustained congestion use the earliest occupied rival by remaining demand-bearing red time, breaking ties in successor order. For equal greens of length g, nominal red is 3g + 3×3 + 4×6. Setting this to 90 gives 19 s. Four-way service has no spare clearance at that boundary. A global five-second grid after nine seconds cannot reliably land on 19.
@@ -90,9 +90,9 @@ The registry ID is `saturation`. Use its factory **and** its one-second timing w
 
 ## Matched results
 
-Delay per due vehicle in seconds, equal weight per development seed. Native is fixed time, cyclic is supervised, actuated is vehicle actuated, adaptive is Phase 3.3 and saturation is experimental.
+Delay per due vehicle in seconds, equal weight per development seed. See the [controller catalog](../README.md#controller-catalog) for the mapping between CSV identifiers and these names.
 
-| Profile | native | cyclic | actuated | adaptive | saturation |
+| Profile | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware |
 | --- | --- | --- | --- | --- | --- |
 | low | 37.537 | 27.155 | 17.395 | 15.175 | 15.175 |
 | balanced | 36.631 | 35.168 | 33.388 | 27.755 | 27.755 |
@@ -110,7 +110,7 @@ Delay per due vehicle in seconds, equal weight per development seed. Native is f
 
 ### Per-seed delay (s)
 
-| Profile | Seed | native | cyclic | actuated | adaptive | saturation |
+| Profile | Seed | V1 — Fixed Timer | V2 — Smart Cyclic | V3 — Traffic Responsive | V4 — Adaptive Priority | V5 — Congestion Aware |
 | --- | --- | --- | --- | --- | --- | --- |
 | low | 42 | 39.346 | 21.723 | 12.815 | 10.892 | 10.892 |
 | low | 123 | 35.728 | 32.586 | 21.975 | 19.457 | 19.457 |
@@ -146,79 +146,79 @@ Two-seed means of episode metrics, including counts and within-run percentiles. 
 
 | Profile | Arm | crossed | throughput_vph | unfinished | pending | pending_vehicle_s | transition_s | productive_pct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| heavy | native | 632.5 | 2530.0 | 316.5 | 77.0 | 15646.0 | 279.0 | 93.8 |
-| heavy | cyclic | 628.0 | 2512.0 | 322.0 | 89.0 | 18884.5 | 288.0 | 93.832 |
-| heavy | actuated | 626.5 | 2506.0 | 323.5 | 80.0 | 17104.0 | 279.0 | 93.68 |
-| heavy | adaptive | 603.0 | 2412.0 | 342.5 | 101.5 | 22419.0 | 317.5 | 93.564 |
-| heavy | saturation | 637.5 | 2550.0 | 311.0 | 85.0 | 17675.25 | 286.0 | 94.259 |
-| near_saturation | native | 470.0 | 1880.0 | 86.5 | 0.0 | 95.75 | 279.0 | 91.667 |
-| near_saturation | cyclic | 472.5 | 1890.0 | 87.0 | 0.0 | 97.5 | 286.5 | 91.85 |
-| near_saturation | actuated | 468.0 | 1872.0 | 89.0 | 0.0 | 99.25 | 285.0 | 92.327 |
-| near_saturation | adaptive | 456.0 | 1824.0 | 101.0 | 0.0 | 108.25 | 331.0 | 92.092 |
-| near_saturation | saturation | 473.0 | 1892.0 | 81.0 | 0.0 | 103.25 | 292.5 | 93.295 |
-| uturn_heavy | native | 310.0 | 1240.0 | 102.0 | 0.0 | 84.5 | 279.0 | 91.385 |
-| uturn_heavy | cyclic | 306.0 | 1224.0 | 107.5 | 0.0 | 85.25 | 288.0 | 91.258 |
-| uturn_heavy | actuated | 306.0 | 1224.0 | 106.0 | 0.0 | 82.75 | 286.5 | 93.433 |
-| uturn_heavy | adaptive | 300.0 | 1200.0 | 112.5 | 0.0 | 81.0 | 324.0 | 91.667 |
-| uturn_heavy | saturation | 309.5 | 1238.0 | 103.0 | 0.0 | 84.0 | 292.5 | 92.271 |
+| heavy | V1 — Fixed Timer | 632.5 | 2530.0 | 316.5 | 77.0 | 15646.0 | 279.0 | 93.8 |
+| heavy | V2 — Smart Cyclic | 628.0 | 2512.0 | 322.0 | 89.0 | 18884.5 | 288.0 | 93.832 |
+| heavy | V3 — Traffic Responsive | 626.5 | 2506.0 | 323.5 | 80.0 | 17104.0 | 279.0 | 93.68 |
+| heavy | V4 — Adaptive Priority | 603.0 | 2412.0 | 342.5 | 101.5 | 22419.0 | 317.5 | 93.564 |
+| heavy | V5 — Congestion Aware | 637.5 | 2550.0 | 311.0 | 85.0 | 17675.25 | 286.0 | 94.259 |
+| near_saturation | V1 — Fixed Timer | 470.0 | 1880.0 | 86.5 | 0.0 | 95.75 | 279.0 | 91.667 |
+| near_saturation | V2 — Smart Cyclic | 472.5 | 1890.0 | 87.0 | 0.0 | 97.5 | 286.5 | 91.85 |
+| near_saturation | V3 — Traffic Responsive | 468.0 | 1872.0 | 89.0 | 0.0 | 99.25 | 285.0 | 92.327 |
+| near_saturation | V4 — Adaptive Priority | 456.0 | 1824.0 | 101.0 | 0.0 | 108.25 | 331.0 | 92.092 |
+| near_saturation | V5 — Congestion Aware | 473.0 | 1892.0 | 81.0 | 0.0 | 103.25 | 292.5 | 93.295 |
+| uturn_heavy | V1 — Fixed Timer | 310.0 | 1240.0 | 102.0 | 0.0 | 84.5 | 279.0 | 91.385 |
+| uturn_heavy | V2 — Smart Cyclic | 306.0 | 1224.0 | 107.5 | 0.0 | 85.25 | 288.0 | 91.258 |
+| uturn_heavy | V3 — Traffic Responsive | 306.0 | 1224.0 | 106.0 | 0.0 | 82.75 | 286.5 | 93.433 |
+| uturn_heavy | V4 — Adaptive Priority | 300.0 | 1200.0 | 112.5 | 0.0 | 81.0 | 324.0 | 91.667 |
+| uturn_heavy | V5 — Congestion Aware | 309.5 | 1238.0 | 103.0 | 0.0 | 84.0 | 292.5 | 92.271 |
 
 
 | Profile | Arm | mean_wait_s | p95_wait_s | max_wait_s | over_120 | over_180 | over_300 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heavy | native | 103.034 | 284.05 | 434.5 | 285.5 | 140.5 | 36.0 |
-| heavy | cyclic | 106.991 | 294.55 | 422.25 | 294.0 | 154.0 | 42.5 |
-| heavy | actuated | 107.317 | 282.75 | 399.75 | 309.5 | 151.5 | 30.5 |
-| heavy | adaptive | 113.411 | 311.25 | 432.5 | 314.5 | 191.0 | 50.0 |
-| heavy | saturation | 101.212 | 291.125 | 415.5 | 275.0 | 150.5 | 37.5 |
-| near_saturation | native | 51.356 | 137.075 | 207.0 | 35.0 | 5.0 | 0.0 |
-| near_saturation | cyclic | 50.189 | 124.262 | 207.0 | 30.0 | 4.0 | 0.0 |
-| near_saturation | actuated | 56.503 | 149.037 | 230.75 | 48.0 | 9.0 | 0.0 |
-| near_saturation | adaptive | 58.363 | 145.688 | 204.25 | 72.0 | 8.5 | 0.0 |
-| near_saturation | saturation | 50.732 | 139.3 | 205.75 | 34.5 | 8.0 | 0.0 |
-| uturn_heavy | native | 81.325 | 208.05 | 302.0 | 107.0 | 34.5 | 4.0 |
-| uturn_heavy | cyclic | 86.14 | 214.275 | 325.0 | 115.0 | 42.0 | 3.0 |
-| uturn_heavy | actuated | 84.401 | 215.45 | 292.25 | 113.5 | 40.5 | 4.5 |
-| uturn_heavy | adaptive | 84.282 | 223.075 | 288.0 | 124.0 | 49.0 | 0.5 |
-| uturn_heavy | saturation | 83.332 | 206.062 | 298.75 | 106.0 | 43.0 | 1.5 |
+| heavy | V1 — Fixed Timer | 103.034 | 284.05 | 434.5 | 285.5 | 140.5 | 36.0 |
+| heavy | V2 — Smart Cyclic | 106.991 | 294.55 | 422.25 | 294.0 | 154.0 | 42.5 |
+| heavy | V3 — Traffic Responsive | 107.317 | 282.75 | 399.75 | 309.5 | 151.5 | 30.5 |
+| heavy | V4 — Adaptive Priority | 113.411 | 311.25 | 432.5 | 314.5 | 191.0 | 50.0 |
+| heavy | V5 — Congestion Aware | 101.212 | 291.125 | 415.5 | 275.0 | 150.5 | 37.5 |
+| near_saturation | V1 — Fixed Timer | 51.356 | 137.075 | 207.0 | 35.0 | 5.0 | 0.0 |
+| near_saturation | V2 — Smart Cyclic | 50.189 | 124.262 | 207.0 | 30.0 | 4.0 | 0.0 |
+| near_saturation | V3 — Traffic Responsive | 56.503 | 149.037 | 230.75 | 48.0 | 9.0 | 0.0 |
+| near_saturation | V4 — Adaptive Priority | 58.363 | 145.688 | 204.25 | 72.0 | 8.5 | 0.0 |
+| near_saturation | V5 — Congestion Aware | 50.732 | 139.3 | 205.75 | 34.5 | 8.0 | 0.0 |
+| uturn_heavy | V1 — Fixed Timer | 81.325 | 208.05 | 302.0 | 107.0 | 34.5 | 4.0 |
+| uturn_heavy | V2 — Smart Cyclic | 86.14 | 214.275 | 325.0 | 115.0 | 42.0 | 3.0 |
+| uturn_heavy | V3 — Traffic Responsive | 84.401 | 215.45 | 292.25 | 113.5 | 40.5 | 4.5 |
+| uturn_heavy | V4 — Adaptive Priority | 84.282 | 223.075 | 288.0 | 124.0 | 49.0 | 0.5 |
+| uturn_heavy | V5 — Congestion Aware | 83.332 | 206.062 | 298.75 | 106.0 | 43.0 | 1.5 |
 
 
 | Profile | Arm | missed | zone_missed | missed_two | missed_three | peak_queue | queue_vehicle_s | worst_direction_s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| heavy | native | 736.0 | 237.5 | 178.5 | 76.5 | 170.5 | 88010.0 | 136.274 |
-| heavy | cyclic | 790.0 | 286.0 | 195.0 | 95.0 | 168.0 | 90115.75 | 151.821 |
-| heavy | actuated | 809.0 | 297.0 | 204.5 | 84.5 | 183.0 | 91332.75 | 146.246 |
-| heavy | adaptive | 1035.0 | 404.0 | 278.0 | 140.5 | 179.5 | 94118.0 | 150.745 |
-| heavy | saturation | 769.5 | 258.5 | 196.5 | 86.5 | 160.0 | 85670.25 | 141.15 |
-| near_saturation | native | 127.5 | 50.5 | 13.0 | 0.0 | 57.5 | 27875.75 | 71.793 |
-| near_saturation | cyclic | 124.5 | 62.5 | 6.0 | 0.0 | 63.0 | 27246.75 | 66.609 |
-| near_saturation | actuated | 180.0 | 101.0 | 18.5 | 1.5 | 62.5 | 30669.25 | 76.552 |
-| near_saturation | adaptive | 273.0 | 150.0 | 48.0 | 3.0 | 68.0 | 31676.0 | 73.083 |
-| near_saturation | saturation | 149.0 | 71.0 | 14.0 | 1.5 | 59.0 | 27542.75 | 74.029 |
-| uturn_heavy | native | 235.0 | 147.0 | 53.0 | 11.5 | 73.5 | 32941.75 | 110.65 |
-| uturn_heavy | cyclic | 272.0 | 169.0 | 68.5 | 10.5 | 81.5 | 34823.75 | 110.78 |
-| uturn_heavy | actuated | 265.5 | 165.5 | 66.5 | 10.5 | 81.0 | 34167.5 | 109.592 |
-| uturn_heavy | adaptive | 340.0 | 219.0 | 97.5 | 29.0 | 80.0 | 34040.25 | 103.259 |
-| uturn_heavy | saturation | 260.0 | 163.5 | 62.5 | 13.5 | 79.5 | 33677.75 | 112.613 |
+| heavy | V1 — Fixed Timer | 736.0 | 237.5 | 178.5 | 76.5 | 170.5 | 88010.0 | 136.274 |
+| heavy | V2 — Smart Cyclic | 790.0 | 286.0 | 195.0 | 95.0 | 168.0 | 90115.75 | 151.821 |
+| heavy | V3 — Traffic Responsive | 809.0 | 297.0 | 204.5 | 84.5 | 183.0 | 91332.75 | 146.246 |
+| heavy | V4 — Adaptive Priority | 1035.0 | 404.0 | 278.0 | 140.5 | 179.5 | 94118.0 | 150.745 |
+| heavy | V5 — Congestion Aware | 769.5 | 258.5 | 196.5 | 86.5 | 160.0 | 85670.25 | 141.15 |
+| near_saturation | V1 — Fixed Timer | 127.5 | 50.5 | 13.0 | 0.0 | 57.5 | 27875.75 | 71.793 |
+| near_saturation | V2 — Smart Cyclic | 124.5 | 62.5 | 6.0 | 0.0 | 63.0 | 27246.75 | 66.609 |
+| near_saturation | V3 — Traffic Responsive | 180.0 | 101.0 | 18.5 | 1.5 | 62.5 | 30669.25 | 76.552 |
+| near_saturation | V4 — Adaptive Priority | 273.0 | 150.0 | 48.0 | 3.0 | 68.0 | 31676.0 | 73.083 |
+| near_saturation | V5 — Congestion Aware | 149.0 | 71.0 | 14.0 | 1.5 | 59.0 | 27542.75 | 74.029 |
+| uturn_heavy | V1 — Fixed Timer | 235.0 | 147.0 | 53.0 | 11.5 | 73.5 | 32941.75 | 110.65 |
+| uturn_heavy | V2 — Smart Cyclic | 272.0 | 169.0 | 68.5 | 10.5 | 81.5 | 34823.75 | 110.78 |
+| uturn_heavy | V3 — Traffic Responsive | 265.5 | 165.5 | 66.5 | 10.5 | 81.0 | 34167.5 | 109.592 |
+| uturn_heavy | V4 — Adaptive Priority | 340.0 | 219.0 | 97.5 | 29.0 | 80.0 | 34040.25 | 103.259 |
+| uturn_heavy | V5 — Congestion Aware | 260.0 | 163.5 | 62.5 | 13.5 | 79.5 | 33677.75 | 112.613 |
 
 ### Directional delay per due vehicle (s)
 
 | Profile | Arm | north | east | south | west |
 | --- | --- | --- | --- | --- | --- |
-| heavy | native | 133.343 | 110.018 | 92.502 | 105.176 |
-| heavy | cyclic | 136.445 | 116.346 | 106.047 | 104.331 |
-| heavy | actuated | 125.85 | 106.54 | 117.714 | 111.176 |
-| heavy | adaptive | 150.745 | 126.69 | 107.17 | 112.94 |
-| heavy | saturation | 133.312 | 102.71 | 100.02 | 103.747 |
-| near_saturation | native | 55.126 | 43.328 | 56.041 | 48.858 |
-| near_saturation | cyclic | 58.335 | 42.384 | 51.325 | 46.801 |
-| near_saturation | actuated | 70.352 | 49.449 | 49.936 | 53.793 |
-| near_saturation | adaptive | 63.641 | 52.817 | 50.094 | 65.351 |
-| near_saturation | saturation | 58.72 | 42.046 | 53.783 | 45.929 |
-| uturn_heavy | native | 92.773 | 61.824 | 83.17 | 84.155 |
-| uturn_heavy | cyclic | 99.231 | 67.306 | 93.786 | 80.773 |
-| uturn_heavy | actuated | 104.855 | 63.794 | 78.783 | 86.612 |
-| uturn_heavy | adaptive | 88.654 | 74.221 | 87.402 | 85.714 |
-| uturn_heavy | saturation | 91.697 | 69.104 | 94.364 | 75.998 |
+| heavy | V1 — Fixed Timer | 133.343 | 110.018 | 92.502 | 105.176 |
+| heavy | V2 — Smart Cyclic | 136.445 | 116.346 | 106.047 | 104.331 |
+| heavy | V3 — Traffic Responsive | 125.85 | 106.54 | 117.714 | 111.176 |
+| heavy | V4 — Adaptive Priority | 150.745 | 126.69 | 107.17 | 112.94 |
+| heavy | V5 — Congestion Aware | 133.312 | 102.71 | 100.02 | 103.747 |
+| near_saturation | V1 — Fixed Timer | 55.126 | 43.328 | 56.041 | 48.858 |
+| near_saturation | V2 — Smart Cyclic | 58.335 | 42.384 | 51.325 | 46.801 |
+| near_saturation | V3 — Traffic Responsive | 70.352 | 49.449 | 49.936 | 53.793 |
+| near_saturation | V4 — Adaptive Priority | 63.641 | 52.817 | 50.094 | 65.351 |
+| near_saturation | V5 — Congestion Aware | 58.72 | 42.046 | 53.783 | 45.929 |
+| uturn_heavy | V1 — Fixed Timer | 92.773 | 61.824 | 83.17 | 84.155 |
+| uturn_heavy | V2 — Smart Cyclic | 99.231 | 67.306 | 93.786 | 80.773 |
+| uturn_heavy | V3 — Traffic Responsive | 104.855 | 63.794 | 78.783 | 86.612 |
+| uturn_heavy | V4 — Adaptive Priority | 88.654 | 74.221 | 87.402 | 85.714 |
+| uturn_heavy | V5 — Congestion Aware | 91.697 | 69.104 | 94.364 | 75.998 |
 
 
 Heavy delay fell 11.3% from Phase 3.3 and near saturation fell 13.0%. Both seeds improved on both profiles. Heavy gained 34.5 crossings and saved 31.5 transition seconds. Pending time fell by 4743.75 vehicle-seconds. Near saturation gained 17 crossings and saved 38.5 transition seconds. All four heavy directions improved against adaptive. Near saturation shifted delay onto South and the mean of each run's worst direction increased by 0.946 s. A mean of maxima can exceed every directional mean.
@@ -229,7 +229,7 @@ Against fixed time, heavy and near-saturation advantages were only 0.33 and 0.61
 
 Mean delay in seconds. No lane removes extra lane load and recovery, retaining the original pressure feature. No protection returns to adaptive scoring each congested second, removing both budget and earliest-rival dispatch. Coarse samples every five seconds including the memory updates.
 
-| Profile | saturation | no_lane | no_protection | coarse |
+| Profile | V5 — Congestion Aware | no_lane | no_protection | coarse |
 | --- | --- | --- | --- | --- |
 | balanced | 27.755 | 27.755 | 27.755 | 27.755 |
 | heavy | 110.952 | 111.725 | 125.716 | 115.594 |
@@ -246,11 +246,11 @@ Totals over 26 episodes per main arm. Time is the mean of episode averages in mi
 
 | Arm | Red intervals exceeding 90 s | Fairness overrides | Safety overrides | Maximum demand red (s) | Policy us | Engine us |
 | --- | --- | --- | --- | --- | --- | --- |
-| native | 459 | - | - | 93.0 | - | - |
-| cyclic | 0 | 382 | 18 | 90.0 | 2.971 | 91.524 |
-| actuated | 0 | 295 | 25 | 90.0 | 19.016 | 94.976 |
-| adaptive | 0 | 12 | 21 | 86.5 | 111.683 | 107.154 |
-| saturation | 0 | 12 | 21 | 90.0 | 117.823 | 276.536 |
+| V1 — Fixed Timer | 459 | - | - | 93.0 | - | - |
+| V2 — Smart Cyclic | 0 | 382 | 18 | 90.0 | 2.971 | 91.524 |
+| V3 — Traffic Responsive | 0 | 295 | 25 | 90.0 | 19.016 | 94.976 |
+| V4 — Adaptive Priority | 0 | 12 | 21 | 86.5 | 111.683 | 107.154 |
+| V5 — Congestion Aware | 0 | 12 | 21 | 90.0 | 117.823 | 276.536 |
 
 The unsupervised fixed cycle has 3×20 + 3×3 + 4×6 = 93 s of red under continuous demand. Its 459 crossings of the 90 s threshold are expected under that schedule. No supervised primary or removal run exceeded the target. Of 747 experimental green endings, 577 were voluntary, 147 were deadline-critical (137 proposals agreed and ten required overrides), two changed destination for fairness and 21 were maximum-green interventions. The common runner rejects faults, fallbacks, avoidable service violations, collisions, teleports, uncleared handovers and accounting gaps. None occurred in the completed experiments. All 22 safety cases matched the previous phase except computation time. The 520 shared baseline rows matched the archived matrix on every common non-timing field.
 

@@ -10,6 +10,7 @@ from statistics import fmean
 import xml.etree.ElementTree as ET
 
 from junctioniq.common.observations import DIRECTIONS
+from junctioniq.common.catalog import NAMES, badges, display
 from junctioniq.controllers.registry import Cyclic
 from junctioniq.controllers.actuated import VehicleActuated
 from junctioniq.simulation.actuated import PROFILES, profile
@@ -199,7 +200,17 @@ def comparison(rows, labels=("native", "cyclic", "actuated", "gap2", "gap4")):
 
 
 def save(path, rows):
-    rows = list(rows)
+    rows = [dict(row) for row in rows]
+    for row in rows:
+        for field in ("controller", "reference", "arm"):
+            if field in row:
+                row[field+"_name"] = display(row[field])
+                row[field+"_badges"] = " | ".join(badges(row[field]))
+        if "metric" in row:
+            for key in NAMES:
+                if key not in row:
+                    continue
+                row[key+"_name"] = display(key)
     with path.open("w", newline="", encoding="utf8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()

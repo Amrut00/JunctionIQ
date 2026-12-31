@@ -146,7 +146,7 @@ def verify(rows):
         old = {key(r): r for r in csv.DictReader(f)}
     for r in rows:
         for k, v in old[key(r)].items():
-            if k not in ("policy_us", "engine_us"):
+            if k not in ("policy_us", "engine_us", "controller_name", "controller_badges"):
                 assert v == ("" if r.get(k) is None else str(r[k])), (key(r), k, v, r[k])
 
 

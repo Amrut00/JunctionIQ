@@ -1,4 +1,5 @@
 """Experimental service budgets using aggregate detector observations only."""
+from junctioniq.common.catalog import NAMES
 from junctioniq.common.observations import DIRECTIONS, Observation
 from junctioniq.controllers import Action, DetectorUnavailable
 from junctioniq.controllers.actuated import successors
@@ -7,7 +8,7 @@ from junctioniq.safety import Timing
 
 
 class SaturationAware(Adaptive):
-    name = "Saturation-Aware (experimental)"
+    name = NAMES["saturation"]
 
     def __init__(self, *, lane: bool = True, protect: bool = True, interval: float = 1):
         super().__init__()

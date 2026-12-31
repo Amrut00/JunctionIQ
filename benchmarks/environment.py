@@ -10,6 +10,7 @@ import numpy as np
 
 from benchmarks.actuated import save
 from junctioniq.controllers import Action
+from junctioniq.common.catalog import display
 from junctioniq.controllers.registry import REGISTRY
 from junctioniq.environment import ACTIONS, Hold, JunctionEnv, NAMES
 from junctioniq.simulation.actuated import profile
@@ -111,7 +112,7 @@ def validation(workers):
             rows.append(row)
             counts += clipped
             samples += length
-            print(len(rows), row["scenario"], row["seed"], row["arm"], flush=True)
+            print(len(rows), row["scenario"], row["seed"], display(row["arm"]), flush=True)
     for n in CASES:
         for seed in (42, 123):
             group = [r for r in rows if r["scenario"] == n and r["seed"] == seed]

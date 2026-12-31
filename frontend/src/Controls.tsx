@@ -10,6 +10,7 @@ import {
 	StepForward,
 } from "lucide-react";
 import type { Session } from "./useSession.ts";
+import { Badges } from "./Badges.tsx";
 import { playback } from "./protocol.ts";
 
 const label = (s: string) =>
@@ -133,6 +134,7 @@ function NumberField({
 export function Controls({ session: s }: { session: Session }) {
 	const { status: f, send, options } = s;
 	const running = f?.state === "running";
+	const selected = options?.controllers.find((c) => c.id === f?.controller);
 	function init(change: object) {
 		if (f)
 			send("initialize", {
@@ -165,12 +167,14 @@ export function Controls({ session: s }: { session: Session }) {
 			</label>
 			<label title="Changing controller starts a fresh paused episode for everyone">
 				Controller
-				<div className="choice">
+				<div className="choice policyChoice">
+					<div className="policyTags" title={options?.validation?.criterion}>
+						<Badges labels={selected?.badges} />
+					</div>
 					<select
 						aria-label="Controller"
 						title={
-							(options?.controllers.find((c) => c.id === f?.controller)
-								?.description ?? "") +
+							(selected?.description ?? "") +
 							" Changing controller restarts the simulation."
 						}
 						value={f?.controller ?? "native"}

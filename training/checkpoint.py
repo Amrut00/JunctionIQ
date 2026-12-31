@@ -36,6 +36,8 @@ def load(path):
 
 
 def restore(agent, saved):
+    if saved["config"].get("algorithm", "dqn") != agent.cfg.algorithm:
+        raise ValueError("Checkpoint algorithm mismatch")
     agent.online.load_state_dict(saved["online"])
     agent.target.load_state_dict(saved["target"])
     # CPU Adam can retain references to moments. Repeated trials share no state.

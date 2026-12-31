@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import time
 import xml.etree.ElementTree as ET
 
+from junctioniq.common.catalog import display
 from junctioniq.simulation import four_way as scene
 from junctioniq.simulation.demand import load, presets
 from junctioniq.simulation.runner import Runner
@@ -87,7 +88,7 @@ def run(case):
         if r.proc.returncode:
             raise RuntimeError(f"SUMO exit {r.proc.returncode}")
         total.update(safety(stats))
-        return dict(scenario=scenario, seed=seed, parameters=r.cfg, seconds=r.time,
+        return dict(scenario=scenario, seed=seed, controller_name=display("native"), parameters=r.cfg, seconds=r.time,
                     startup_s=ready-start, wall_s=wall, total=total, directions=by_side,
                     drainage=drainage)
 
@@ -126,12 +127,12 @@ def aggregate(rows):
 
 
 def export(results):
-    summary = list(aggregate(results))
-    with (OUTPUT / "summary.csv").open("w", newline="") as f:
+    summary = [dict(row, controller_name=display("native")) for row in aggregate(results)]
+    with (OUTPUT / "summary.csv").open("w", newline="", encoding="utf8") as f:
         writer = csv.DictWriter(f, fieldnames=summary[0])
         writer.writeheader()
         writer.writerows(summary)
-    with (OUTPUT / "drainage.csv").open("w", newline="") as f:
+    with (OUTPUT / "drainage.csv").open("w", newline="", encoding="utf8") as f:
         writer = csv.writer(f)
         writer.writerow(["scenario", "cleared_runs", "active_mean", "active_sd",
                          "pending_mean", "pending_sd", "remaining_mean", "remaining_sd"])

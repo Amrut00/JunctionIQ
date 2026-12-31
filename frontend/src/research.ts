@@ -1,4 +1,11 @@
 import { csv } from "./insights/data.ts";
+import type { Options } from "./types.ts";
+
+export function controllerInfo(options: Options, id: string) {
+	const entry = options.controllers.find((c) => c.id === id);
+	return { id, name: entry?.name ?? id, badges: entry?.badges ?? [] };
+}
+
 export type Row = Record<string, number | null>;
 export const measures: Record<string, string> = {
 	mean_inclusive_s: "Delay per due vehicle (s)",

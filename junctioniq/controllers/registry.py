@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass
 from typing import Callable
 
+from junctioniq.common.catalog import NAMES, badges
 from junctioniq.controllers import Action, Controller
 from junctioniq.controllers.actuated import VehicleActuated, successors
 from junctioniq.controllers.adaptive import Adaptive, AdaptiveConfig
@@ -10,7 +11,7 @@ from junctioniq.safety import Timing
 
 
 class Cyclic:
-    name = "Supervised cyclic"
+    name = NAMES["cyclic"]
 
     def decide(self, observation):
         s = observation.signal
@@ -34,22 +35,22 @@ class Entry:
 
     def public(self, key):
         supervised = self.factory is not None
-        return dict(id=key, name=self.name, description=self.description, category=self.category,
+        return dict(id=key, name=self.name, badges=badges(key), description=self.description, category=self.category,
                     networks=["extended"] if supervised else ["extended", "legacy"],
                     supervised=supervised, timing=asdict(self.timing) if supervised else None,
                     config=self.config, diagnostics=self.diagnostics, live=self.live)
 
 
 REGISTRY = {
-    "native": Entry("Fixed Time", "Scheduled green phases in clockwise order.", "scheduled",
+    "native": Entry(NAMES["native"], "Scheduled green phases in clockwise order.", "scheduled",
                     None, dict(green=20, yellow=3, all_red=6), ("schedule",)),
-    "actuated": Entry("Vehicle Actuated", "Extend on presence and switch after a passage gap.",
+    "actuated": Entry(NAMES["actuated"], "Extend on presence and switch after a passage gap.",
                       "responsive", VehicleActuated, dict(gap_s=3), ("gap", "presence", "service")),
-    "adaptive": Entry("Pressure & Delay Adaptive", "Balance queue pressure, waiting and arrivals.",
+    "adaptive": Entry(NAMES["adaptive"], "Balance queue pressure, waiting and arrivals.",
                       "responsive", Adaptive, asdict(AdaptiveConfig()), ("scores", "flow", "service")),
-    "saturation": Entry("Saturation (experimental)", "Saturation-Aware Adaptive. Protect productive greens under sustained competing demand.",
+    "saturation": Entry(NAMES["saturation"], "Protect productive greens under sustained competing demand.",
                         "experimental", SaturationAware, asdict(AdaptiveConfig()),
                         ("scores", "flow", "service", "budget"), timing=Timing(interval=1)),
-    "cyclic": Entry("Supervised Cyclic", "Skip empty directions after 20 seconds of green.",
+    "cyclic": Entry(NAMES["cyclic"], "Skip empty directions after 20 seconds of green.",
                     "research", Cyclic, dict(green=20), ("service",), False),
 }

@@ -4,25 +4,41 @@ Adaptive Traffic Signal Optimization using Reinforcement Learning and Computer V
 
 JunctionIQ will compare signal strategies at a simulated Indian left-hand-traffic intersection. This is a local academic prototype for simulation only.
 
-The [native PyTorch DQN](docs/dqn_training.md) uses legal actions and elapsed simulation time from the [Gymnasium environment](docs/rl_environment.md). [Phase 4.3](docs/dqn_phase43.md) investigates the policy's reliance on supervision with a 50,000-transition budget and matched controller comparisons. The dashboard runs independently of PyTorch.
+The [AI V1 — DQN](docs/dqn_training.md) uses legal actions and elapsed simulation time from the [Gymnasium environment](docs/rl_environment.md). [Phase 4.3](docs/dqn_phase43.md) investigates the policy's reliance on supervision with a 50,000-transition budget and matched controller comparisons. The dashboard runs independently of PyTorch.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m junctioniq.environment --scenario heavy --seed 42 --duration 120
 ```
 
-Add `--gui` to view SUMO. For the existing live dashboard, select Fixed Time (default), [Vehicle Actuated](docs/vehicle_actuated.md), [Pressure & Delay Adaptive](docs/adaptive_controller.md) or [Saturation (experimental)](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
+Add `--gui` to view SUMO. For the existing live dashboard, select V1 — Fixed Timer (default), [V3 — Traffic Responsive](docs/vehicle_actuated.md), [V4 — Adaptive Priority](docs/adaptive_controller.md) or [V5 — Congestion Aware](docs/saturation_research.md) in the [dashboard](docs/dashboard.md). Open Controller decisions to inspect proposals and [supervisor actions](docs/controller_design.md). Compare runs two isolated, synchronized SUMO simulations. Benchmarks checks the local Phase 3.5 matrix and supports Phase 3.3 when the newer file is absent. Generate that matrix with the second command below if it is missing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m junctioniq.simulation.adaptive --gui --scenario heavy --seed 42 --duration 120 --speed 20 --trace
 .\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
 ```
 
-The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). Supervised Cyclic is also available in Compare and Benchmarks.
+The [interactive dashboard](docs/dashboard.md) renders a live SUMO intersection with React and PixiJS. Multiple browser tabs share one [local FastAPI session](docs/backend.md). V2 — Smart Cyclic is also available in Compare and Benchmarks.
+
+## Controller catalog
+
+Versions indicate development order within each family. **Best Overall** minimizes mean inclusive delay per due vehicle across ten equally weighted primary profiles and three matched validation seeds. The [study](docs/double_dqn_phase441.md) compares selected AI checkpoints, excludes distribution shifts from ranking and reports fairness separately. Latest means newest in the family.
+
+| ID | Display name | Badges | Availability |
+| --- | --- | --- | --- |
+| `native` | V1 — Fixed Timer | Baseline | Live and comparison |
+| `cyclic` | V2 — Smart Cyclic | | Comparison only |
+| `actuated` | V3 — Traffic Responsive | | Live and comparison |
+| `adaptive` | V4 — Adaptive Priority | | Live and comparison |
+| `saturation` | V5 — Congestion Aware | Best Overall · Latest · Experimental | Live and comparison |
+| `dqn` | AI V1 — DQN | Experimental | Offline only |
+| `double_dqn` | AI V2 — Double DQN | Latest · Experimental | Offline only |
 
 ## Optional DQN training
 
-**Phase 4.3 complete.** Across ten matched profiles and three validation seeds, the selected model averaged 58.59 s of delay versus 57.47 s for fixed time and 43.93 s for saturation-aware control. All 883 completed greens for the selected model ended under mandatory supervision. See the [full controller tables](docs/dqn_phase43_results.md).
+**Phase 4.4.1 complete.** AI V2 — Double DQN reached its panel minimum at 45,000 transitions. On the full primary study it averaged 59.06 s of delay versus 58.59 s for AI V1 — DQN and 60.29 s for legal-HOLD. Of 37 voluntary endings, 34 occurred in low traffic. See the [experiment](docs/double_dqn_phase441.md) and [matched results](docs/double_dqn_phase441_results.md).
+
+**Phase 4.3.** Across ten matched profiles and three validation seeds, the selected model averaged 58.59 s of delay versus 57.47 s for V1 — Fixed Timer and 43.93 s for V5 — Congestion Aware. All 883 completed greens for the selected model ended under mandatory supervision. See the [full controller tables](docs/dqn_phase43_results.md).
 
 For the parallel CPU trainer, see the [PowerShell commands for training, monitoring, resume and evaluation](docs/dqn_phase43.md#windows-reproduction). Keep generated models and experiment logs under `outputs/`. For a smaller single-environment smoke test, use the commands below.
 
@@ -187,7 +203,7 @@ Alternatively extract the [Eclipse Windows ZIP](https://sumo.dlr.de/releases/1.2
 ## Planned architecture
 
 - Python adapters for SUMO/TraCI and prerecorded footage via OpenCV will emit one observation schema.
-- Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Learning policies remain future work.
+- Native fixed time follows the SUMO program. Rule-based policies propose actions for the deterministic safety layer. Learning policies run offline only.
 - The Gymnasium environment supports headless PyTorch DQN experiments and reproducible evaluation.
 - FastAPI streams SUMO state over WebSockets to the React dashboard. The simulation worker controls the clock independently of browser rendering.
 

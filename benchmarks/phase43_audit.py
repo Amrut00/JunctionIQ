@@ -50,7 +50,7 @@ def audit_replay(agent, actions):
 
 
 @torch.no_grad()
-def audit(root):
+def audit(root, matrix=None):
     saved = load(root/"latest.pt")
     cfg = Config(**saved["config"])
     agent = learner(cfg, "cpu")
@@ -74,17 +74,23 @@ def audit(root):
     best = min(curve, key=lambda r: r["mean_inclusive_s"])
     assert best["step"] == progress["best_step"]
     assert abs(best["mean_inclusive_s"]-progress["best"]) < 1e-8
-    for study, checkpoints in (("initial", {"initial": 0}),
-                               ("final", {"best": best["step"], "final": agent.steps})):
-        for row in read(STUDY, study):
+    final = {"best": best["step"], "final": agent.steps}
+    if cfg.algorithm == "double_dqn":
+        final = {"double_"+k: v for k, v in final.items()}
+    for data, checkpoints in ((read(STUDY, "initial"), {"initial": 0}),
+                              (matrix if matrix is not None else read(STUDY, "final"), final)):
+        seen = set()
+        for row in data:
             if (row["side"] != "total" or row["seed"] != "20000" or row["scenario"] not in PANEL
                     or row["controller"] not in checkpoints):
                 continue
+            seen.add((row["controller"], row["scenario"]))
             expected = next(r for r in history if int(r["step"]) == checkpoints[row["controller"]]
                             and r["scenario"] == row["scenario"])
             assert expected["demand_sha256"] == row["demand_sha256"]
             for key in ("mean_inclusive_s", "crossed", "fairness_overrides", "supervised"):
                 assert float(expected[key]) == float(row[key]), (row["scenario"], key)
+        assert len(seen) == len(checkpoints)*len(PANEL)
     return results
 
 

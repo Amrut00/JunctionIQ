@@ -1,5 +1,6 @@
 import { useCallback, memo, useEffect, useState, lazy, Suspense } from "react";
 import { Activity, FileDown, SlidersHorizontal, X } from "lucide-react";
+import { Badges } from "../Badges.tsx";
 import type { Session } from "../useSession.ts";
 import { sides, type Side } from "../types.ts";
 import {
@@ -58,8 +59,8 @@ const Summary = memo(function Summary({ r }: { r: Report }) {
 				</button>
 			</div>
 			<h3>
-				Simulation configuration · {pretty(r.config.name)} · {r.controller} ·
-				Seed {r.config.seed}
+				Simulation configuration · {pretty(r.config.name)} · {r.controller}{" "}
+				<Badges labels={r.badges} /> · Seed {r.config.seed}
 			</h3>
 			<Values
 				items={{
