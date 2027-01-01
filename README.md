@@ -40,7 +40,9 @@ The AI V2.1 presentation key combines the existing `double_dqn` algorithm with `
 
 ## Optional DQN training
 
-**Phase 4.5 complete.** Simulation and Compare support frozen B-123 on CPU. V1 remains the default. [Restore the optional checkpoint](docs/dashboard.md#restore-the-qualified-model) and inspect masked logits, execution and supervisor interventions in Controller decisions. Six matched dashboard replays reproduced the direct policy. The deployed checkpoint averaged 44.913 s inclusive delay on the earlier development panel. Phase 5 remains pending.
+**Phase 5 complete.** The [frozen evaluation](docs/final_evaluation.md) covers 1,560 matched episodes across six controllers. AI V3.1-B averaged 44.071 s inclusive delay, 26.45% below Fixed Timer and 4.73% below Congestion Aware. It lost 51 individual primary cases to V5. One Fixed Timer clearance flag was reproduced. See [measured tables](docs/final_tables.md) or Benchmarks for confidence intervals, directional results, wait distributions and diagnostics. The committed summary works without local measurements or weights.
+
+**Phase 4.5 complete.** Simulation and Compare support frozen B-123 on CPU. V1 remains the default. [Restore the optional checkpoint](docs/dashboard.md#restore-the-qualified-model) and inspect masked logits, execution and supervisor interventions in Controller decisions. Six matched dashboard replays reproduced the direct policy. The deployed checkpoint averaged 44.913 s inclusive delay on the earlier development panel. The independent results are reported above.
 
 **Phase 4.4.6 complete.** [Independent AI V3.1-B qualification](docs/independent_qualification.md) selected the frozen B-123 checkpoint for future simulator dashboard integration. Independent reviews reduced delay by 3.50% versus scheduled reviews across both initializations. [Matched results](docs/independent_qualification_results.md) include individual timing and fairness tradeoffs. Phase 4.5 adds the selected checkpoint.
 

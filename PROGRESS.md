@@ -1,3 +1,11 @@
+# Phase 5 complete · independent evaluation
+
+Committed the [protocol](docs/final_evaluation.md) in 2753821 before launch. Screened seed references in project sources and local archives, including temporary test folders. Confirmed the deployed SHA-256. Started `python -m benchmarks.final` with six rule-based workers and two CPU learner workers. Every case uses static demand from the same panel. Initial output validation incorrectly required positive call counts even when only one action was legal. Corrected that check for recovery without changing simulation or policy code.
+
+The first pass took 1,146.44 s and rejected 20 single and seven reversal cases after simulation. The same command validated 1,533 cached outputs and recovered the 27 missing cases in 48.45 s. Confirmed all 27 recorded zero neural calls. No cases dropped. The separate V1 heavy replay took 7.18 s and reproduced the clearance flag at seed 513709. See [results and commands](docs/final_evaluation.md). The 1,560 retained episodes yielded mean delay savings of 15.849 s against V1 and 2.189 s against V5. Both paired 95% intervals exclude zero.
+
+Regenerated all three publications with identical hashes. Ran `python -m pytest tests/test_final.py tests/test_safety.py tests/test_controlled.py tests/test_equity.py tests/test_qualification.py tests/test_live_ai.py tests/test_integration.py -q --basetemp=outputs/pytest5a` (65 passed), `python -m benchmarks.safety` (22 cases), and frontend npm.cmd test (18 passed), run typecheck, run lint and run build (bundle size warning). Verified Chrome filters, gains and wait bins with temporary loopback services. Local screenshots are outputs/5-panel.png, outputs/5-gains.png and outputs/5-waits.png. No remaining SUMO workers. Phase 5 ends here.
+
 # Phase 4.5 complete
 
 Integrated the frozen [AI V3.1-B — Expert Guided](docs/dashboard.md#restore-the-qualified-model) in Simulation and Compare. The shared independent policy keeps causal 95-feature inputs, one-second eligible reviews and the same action mask and supervisor. Each run owns its encoder. Only frozen CPU weights are shared. Fixed Timer remains the default. No training, weight publication or reserved evaluation seeds.

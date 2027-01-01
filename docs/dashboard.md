@@ -1,4 +1,4 @@
-# Live dashboard · Phase 4.5
+# Live dashboard · Phase 5
 
 V1 — Fixed Timer is the default Baseline. V5 — Congestion Aware is Best Rule-Based. AI V3.1-B — Expert Guided is the Recommended AI for the extended SUMO network. All other learners stay offline.
 
@@ -78,6 +78,8 @@ This tab starts two independent local SUMO simulations from identical route byte
 **Compare metrics** opens the queue or crossing trend for the most recent 120 simulated seconds, plus a table of current totals or one selected direction. Changes are B minus A and 100 times that difference divided by A. Blank percentages indicate zero or missing references. Arrows show preferred direction. Counts of improved and regressed metrics do not establish an overall winner. Export JSON or CSV for the current timestamp and all directions. At completion the summary opens automatically. Leaving Compare or refreshing releases both runs. The shared session is unaffected.
 
 ## Benchmarks
+
+The [Phase 5 panel](final_evaluation.md) uses the checked-in summary. Select a profile and approach, then compare throughput, queue, fairness or waiting. Expand Scenario savings for signed AI delay reductions. The distribution uses all approaches for the selected profile. The primary mean gives equal weight to ten profiles. The three diagnostic profiles are separate. Development panels below use different seeds.
 
 Run the full development matrix from the project root when results are missing or invalid.
 

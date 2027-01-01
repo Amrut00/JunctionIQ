@@ -1,6 +1,6 @@
 # JunctionIQ roadmap
 
-Phases 0 through 4.5 are complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Reserve unseen seeds for Phase 5.
+The planned controller evaluation through Phase 5 is complete. The [live dashboard](docs/dashboard.md) consumes the [local simulation backend](docs/backend.md) over REST and WebSockets. Keep route intentions and scheduled arrivals outside controller observations. Seeds 513701–513720 are now spent evaluation data.
 
 | Phase | Scope | Evidence to review |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Phases 0 through 4.5 are complete. The [live dashboard](docs/dashboard.md) consu
 | 4.4.6 | Independent decision timing and qualification | [Frozen B-123 qualification, paired intervals and regression gates](docs/independent_qualification.md) |
 | 4.5 | Live AI dashboard integration | [Frozen B-123, independent reviews, diagnostics and synchronized comparison](docs/dashboard.md#restore-the-qualified-model) |
 | 4 (remaining) | Reinforcement learning | Future full-scale experiments through the same safety layer |
-| 5 | Controller comparison and evaluation | Matched scenarios and seeds, metric definitions and variability across runs |
+| 5 | Controller comparison and evaluation | [Frozen independent evaluation, paired intervals and full results](docs/final_evaluation.md) |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |
 | 7 | Traffic demand replay and robustness testing | Repeatable replay, demand shifts and missing observations |
 | 8 | Documentation and finalization | Fresh setup, reproducible demonstration, limitations and final report |

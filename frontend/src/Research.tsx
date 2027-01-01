@@ -8,6 +8,7 @@ import {
 	RotateCcw,
 	Scan,
 } from "lucide-react";
+import { FinalEvaluation } from "./FinalEvaluation.tsx";
 import { Badges } from "./Badges.tsx";
 import { api, type Session } from "./useSession.ts";
 import { sides, type Frame, type Geometry, type Options } from "./types.ts";
@@ -672,11 +673,11 @@ type Qualified = {
 function Qualification({ rows }: { rows: Qualified[] }) {
 	if (!rows.length) return null;
 	return (
-		<details className="validation" open>
+		<details className="validation">
 			<summary>Phase 4.4.6 · Development qualification · AI V3.1-B</summary>
 			<p>
-				100 matched cases · 10 profiles × 10 seeds · 900 s each. Final
-				evaluation pending. Only B-123 independent is used live.
+				100 matched cases · 10 profiles × 10 seeds · 900 s each. Only B-123
+				independent is used live.
 			</p>
 			<table>
 				<thead>
@@ -725,6 +726,7 @@ function Bench({ options }: { options: Options }) {
 	if (!rows.length)
 		return (
 			<section className="lab research">
+				<FinalEvaluation />
 				<Qualification rows={qualified} />
 				<Validation options={options} />
 				<h2>Local rule-based results unavailable</h2>
@@ -750,6 +752,7 @@ function Bench({ options }: { options: Options }) {
 	const up = delta(metric, 0, 0).up;
 	return (
 		<div className="lab research bench">
+			<FinalEvaluation />
 			<Qualification rows={qualified} />
 			<Validation options={options} />
 			<div className="line">
