@@ -35,7 +35,7 @@ export function Header({
 			<nav className="flex h-full items-center">
 				<button
 					type="button"
-					aria-pressed={session.page === "live" && !session.expanded}
+					aria-pressed={session.page === "live"}
 					onClick={() => {
 						session.setPage("live");
 						session.expand(false);
@@ -43,16 +43,6 @@ export function Header({
 					}}
 				>
 					Simulation
-				</button>
-				<button
-					type="button"
-					aria-pressed={session.page === "live" && session.expanded}
-					onClick={() => {
-						session.setPage("live");
-						session.expand(true);
-					}}
-				>
-					Analytics
 				</button>
 				<button
 					type="button"

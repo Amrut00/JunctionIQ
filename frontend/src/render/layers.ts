@@ -29,6 +29,15 @@ export function drawLayers(
 		ctx.beginPath();
 		for (const p of points) ctx.lineTo(...project(p));
 	}
+	// Reserve the signal heads and the map controls before laying out optional labels.
+	const lamps = g.movements
+		.filter((m) => m.linkIndex)
+		.flatMap((m) => {
+			const segment = g.stop_segments[`${m.from}_0`];
+			if (!segment) return [];
+			const [[x, y], [x2, y2]] = segment;
+			return [project([x + (x - x2) * 0.52, y + (y - y2) * 0.52])];
+		});
 	const boxes: number[][] = [];
 	ctx.font = "bold 12px sans-serif";
 	ctx.textBaseline = "middle";
@@ -36,6 +45,12 @@ export function drawLayers(
 		const w = ctx.measureText(text).width / 2 + 5;
 		if (
 			!text ||
+			(y < 90 && (x - w < 360 || x + w > c.w - 100)) ||
+			(y > c.h - 310 && x + w > c.w - 95) ||
+			(on.has("Occupancy") && y > c.h - 100 && x - w < 520) ||
+			lamps.some(
+				([a, b]) => Math.abs(x - a) < w + 2 * k && Math.abs(y - b) < 10 + 3 * k,
+			) ||
 			x < w ||
 			x > c.w - w ||
 			y < 10 ||

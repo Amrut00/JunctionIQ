@@ -2,7 +2,8 @@ import { memo, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { sides } from "../types.ts";
-import { duration, pretty, type PointSample } from "./data.ts";
+import { duration } from "./format.ts";
+import { pretty, type PointSample } from "./data.ts";
 import { useSeries } from "./fetch.ts";
 
 const colors = ["#34eda3", "#62baff", "#ef91be", "#c69fff"];

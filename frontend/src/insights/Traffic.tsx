@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { sides } from "../types.ts";
 
-import { duration as clock, pretty, type EventRow } from "./data.ts";
+import { duration as clock } from "./format.ts";
+import { pretty, type EventRow } from "./data.ts";
 import { request, useRead } from "./fetch.ts";
 import { Table } from "./Tables.tsx";
 

@@ -1,3 +1,9 @@
+# Dashboard layout refresh
+
+Simulation now owns the resizable Overview, Decisions, Analytics and Controls sidebar. Compare shows current differences below the cameras and retries interrupted initial connections during rapid changes. Benchmarks starts with the published Phase 5 results and keeps development panels collapsed. The frozen controllers, demand, safety engine and results are unchanged.
+
+Frontend verification with Node 24 and npm 11 included npm test (19 passed), npm run lint and npm run build (including type checking). Added a camera test for focus and zoom across resizes. Browser checks used local SUMO 1.29.0 and headless Chromium with Canvas rendering at 1366×768 and 1920×1080. Verified playback, queue history, keyboard resizing, expand and split, breakdowns, panel switching, rapid comparison changes with automatic recovery, and benchmark selectors. WebGL screenshot capture timed out here. The private AI checkpoint was unavailable so these checks used rule-based controllers. Recheck AI decisions and WebGL on the original machine before recording the demo.
+
 # Phase 5 complete · independent evaluation
 
 Committed the [protocol](docs/final_evaluation.md) in 2753821 before launch. Screened seed references in project sources and local archives, including temporary test folders. Confirmed the deployed SHA-256. Started `python -m benchmarks.final` with six rule-based workers and two CPU learner workers. Every case uses static demand from the same panel. Initial output validation incorrectly required positive call counts even when only one action was legal. Corrected that check for recovery without changing simulation or policy code.

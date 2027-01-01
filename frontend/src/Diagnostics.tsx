@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Workflow } from "lucide-react";
+
 import { api, type Session } from "./useSession.ts";
 import { sides, type Frame, type Decision } from "./types.ts";
 import { Badges } from "./Badges.tsx";
@@ -50,7 +50,12 @@ function EventRow({ d }: { d: Decision }) {
 					{d.fallback && <em>{readable(d.fallback)}</em>}
 				</small>
 			)}
-			{p?.logits && <Scores decision={d} />}
+			{p?.logits && (
+				<details>
+					<summary>Neural scores and timing</summary>
+					<Scores decision={d} />
+				</details>
+			)}
 			{p?.scores && (
 				<details>
 					<summary>Priority at {d.time_s} s</summary>
@@ -187,35 +192,18 @@ function History({
 	);
 }
 export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
-	const [tab, open] = useState("");
+	const [tab, open] = useState("Decision");
 	const d = s.stats?.decisions,
 		entry = s.options?.controllers.find((c) => c.id === f.controller),
 		last = d?.policy,
 		p = last?.policy;
 	return (
 		<>
-			<button
-				type="button"
-				className="decisionOpen"
-				aria-expanded={!!tab}
-				onClick={() => open(tab ? "" : "Decision")}
-			>
-				<Workflow />
-				Controller decisions
-			</button>
 			{tab && (
 				<section className="diagnostics lab" aria-label="Controller decisions">
 					<div className="line">
 						<h2>{entry?.name}</h2>
 						<Badges labels={entry?.badges} />
-						<button
-							className="ml-auto"
-							type="button"
-							aria-label="Close decisions"
-							onClick={() => open("")}
-						>
-							<X />
-						</button>
 					</div>
 					<div className="line">
 						{["Decision", ...(f.timing ? ["Supervision"] : []), "History"].map(
@@ -319,12 +307,9 @@ export function Diagnostics({ s, f }: { s: Session; f: Frame }) {
 							</p>
 							{last && p?.legal && (
 								<p>
-									Mask at {last.time_s} s ·{" "}
-									{["HOLD", ...sides]
-										.map(
-											(a, i) =>
-												`${a} ${p.legal?.[i] ? "legal" : "unavailable"}`,
-										)
+									Available at {last.time_s} s ·{" "}
+									{["Hold", ...sides.map(readable)]
+										.filter((_, i) => p.legal?.[i])
 										.join(" · ")}
 								</p>
 							)}

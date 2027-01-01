@@ -273,8 +273,12 @@ function Analytics({
 				<thead>
 					<tr>
 						<th>Measure</th>
-						<th className="green">A</th>
-						<th className="yellow">B</th>
+						<th className="green">
+							A · {controllerInfo(options, config.a).name}
+						</th>
+						<th className="yellow">
+							B · {controllerInfo(options, config.b).name}
+						</th>
 						<th>B − A</th>
 						<th>Change</th>
 					</tr>
@@ -339,92 +343,110 @@ function Compare({ options }: { options: Options }) {
 			fail("Select two different controllers.");
 			return;
 		}
-		const ws = new WebSocket(`${api.replace(/^http/, "ws")}/compare`);
-		let gone = false,
-			done = false,
-			busy = true,
-			seq = 0,
-			timer = 0,
-			start = 0;
-		ws.onopen = () => {
-			if (!gone) ws.send(JSON.stringify(config));
-		};
-		step.current = () => {
-			if (!busy && !gone && !done && ws.readyState === 1) {
+		// Coalesce configuration changes and allow the previous pair to finish closing.
+		let attempts = 0;
+		let retry = 0;
+		let stop = () => {};
+		let cancelled = false;
+		function connect() {
+			const ws = new WebSocket(`${api.replace(/^http/, "ws")}/compare`);
+			let gone = false,
+				done = false,
+				busy = true,
+				seq = 0,
+				timer = 0,
+				start = 0;
+			ws.onopen = () => {
+				if (!gone) ws.send(JSON.stringify(config));
+			};
+			step.current = () => {
+				if (!busy && !gone && !done && ws.readyState === 1) {
+					clearTimeout(timer);
+					busy = true;
+					start = performance.now();
+					ws.send("step");
+				}
+			};
+			ws.onmessage = (e) => {
+				if (gone) return;
+				const p: Packet = JSON.parse(e.data);
+				if (
+					!synchronized(
+						p.seq,
+						p.arms.map((a) => a.time_s),
+						seq++,
+					) ||
+					p.time_s !== p.seq * 0.5
+				) {
+					fail("Comparison clocks diverged");
+					ws.close();
+					return;
+				}
+				const now = performance.now();
+				for (const [i, arm] of p.arms.entries()) {
+					if (p.geometry)
+						scenes[i].reset({
+							geometry: p.geometry,
+							signals: p.geometry.stop_segments,
+							config: { ...config, name: config.scenario, network: "extended" },
+						});
+					scenes[i].timeline.push(
+						{
+							...arm,
+							state:
+								clock.current.running && !p.finished ? "running" : "paused",
+							speed: clock.current.speed,
+							generation: 1,
+							frame: p.seq,
+						},
+						now,
+					);
+				}
+				if (p.seq)
+					samples.current.push(
+						["queue", "crossed"].flatMap((k) =>
+							p.arms.map((a) => a.metrics.total[k] ?? 0),
+						),
+					);
+				if (samples.current.length > 240) samples.current.shift();
+				update(p);
+				busy = false;
+				done = p.finished;
+				if (done) {
+					play(false);
+					show(true);
+				} else if (clock.current.running)
+					timer = window.setTimeout(
+						() => {
+							if (clock.current.running && !gone) step.current();
+						},
+						Math.max(0, 500 / clock.current.speed - (now - start)),
+					);
+			};
+			ws.onclose = (e) => {
+				if (!gone && !done) {
+					if (seq === 0 && e.code === 1006 && attempts < 4 && !cancelled) {
+						retry = window.setTimeout(connect, 350 * 2 ** attempts++);
+						return;
+					}
+					play(false);
+					fail(
+						e.reason || "Connection closed. Reset to start a new matched pair.",
+					);
+				}
+			};
+			stop = () => {
+				gone = true;
 				clearTimeout(timer);
-				busy = true;
-				start = performance.now();
-				ws.send("step");
-			}
-		};
-		ws.onmessage = (e) => {
-			if (gone) return;
-			const p: Packet = JSON.parse(e.data);
-			if (
-				!synchronized(
-					p.seq,
-					p.arms.map((a) => a.time_s),
-					seq++,
-				) ||
-				p.time_s !== p.seq * 0.5
-			) {
-				fail("Comparison clocks diverged");
 				ws.close();
-				return;
-			}
-			const now = performance.now();
-			for (const [i, arm] of p.arms.entries()) {
-				if (p.geometry)
-					scenes[i].reset({
-						geometry: p.geometry,
-						signals: p.geometry.stop_segments,
-						config: { ...config, name: config.scenario, network: "extended" },
-					});
-				scenes[i].timeline.push(
-					{
-						...arm,
-						state: clock.current.running && !p.finished ? "running" : "paused",
-						speed: clock.current.speed,
-						generation: 1,
-						frame: p.seq,
-					},
-					now,
-				);
-			}
-			if (p.seq)
-				samples.current.push(
-					["queue", "crossed"].flatMap((k) =>
-						p.arms.map((a) => a.metrics.total[k] ?? 0),
-					),
-				);
-			if (samples.current.length > 240) samples.current.shift();
-			update(p);
-			busy = false;
-			done = p.finished;
-			if (done) {
-				play(false);
-				show(true);
-			} else if (clock.current.running)
-				timer = window.setTimeout(
-					() => {
-						if (clock.current.running && !gone) step.current();
-					},
-					Math.max(0, 500 / clock.current.speed - (now - start)),
-				);
-		};
-		ws.onclose = (e) => {
-			if (!gone && !done) {
-				play(false);
-				fail(
-					e.reason || "Connection closed. Reset to start a new matched pair.",
-				);
-			}
-		};
+				step.current = () => {};
+			};
+		}
+		retry = window.setTimeout(connect, 250);
 		return () => {
-			gone = true;
-			clearTimeout(timer);
-			ws.close();
-			step.current = () => {};
+			cancelled = true;
+			clearTimeout(retry);
+			stop();
 		};
 	}, [config, scenes]);
 	return (
@@ -583,10 +605,7 @@ function Compare({ options }: { options: Options }) {
 							<Canvas scene={scene} />
 							<div className="values">
 								{Object.entries({
-									Queued: m?.queue,
 									Active: arm?.vehicles.length,
-									"Mean wait (s)": m?.mean_wait_s,
-									Crossed: m?.crossed,
 									Pending: m?.pending,
 								}).map(([name, value]) => (
 									<div key={name}>
@@ -610,6 +629,33 @@ function Compare({ options }: { options: Options }) {
 					);
 				})}
 			</div>
+			{data && (
+				<div className="liveDelta">
+					{["mean_wait_s", "queue", "crossed"].map((k) => {
+						const [a, b] = data.arms.map((r) => r.metrics.total[k]);
+						const { change, better } = delta(k, a, b);
+						return (
+							<section key={k}>
+								<div className="line">
+									<small>{measures[k]}</small>
+									<b
+										className={
+											"ml-auto " +
+											(better == null ? "" : better ? "green" : "loss")
+										}
+									>
+										B − A &nbsp;{signed(change)}
+									</b>
+								</div>
+								<div>
+									<b className="green">A &nbsp;{number(a)}</b> &nbsp; → &nbsp;{" "}
+									<b className="yellow">B &nbsp;{number(b)}</b>
+								</div>
+							</section>
+						);
+					})}
+				</div>
+			)}
 			{stats && data && (
 				<Analytics
 					options={options}
@@ -727,16 +773,19 @@ function Bench({ options }: { options: Options }) {
 		return (
 			<section className="lab research">
 				<FinalEvaluation />
-				<Qualification rows={qualified} />
-				<Validation options={options} />
-				<h2>Local rule-based results unavailable</h2>
-				<p>
-					From the project root run this PowerShell command and reopen
-					Benchmarks.
-				</p>
-				<code>
-					.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
-				</code>
+				<details className="validation">
+					<summary>Previous experiments and development results</summary>
+					<Qualification rows={qualified} />
+					<Validation options={options} />
+					<h2>Local rule-based results unavailable</h2>
+					<p>
+						From the project root run this PowerShell command and reopen
+						Benchmarks.
+					</p>
+					<code>
+						.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
+					</code>
+				</details>
 			</section>
 		);
 	const cases = rows.filter(
@@ -753,128 +802,132 @@ function Bench({ options }: { options: Options }) {
 	return (
 		<div className="lab research bench">
 			<FinalEvaluation />
-			<Qualification rows={qualified} />
-			<Validation options={options} />
-			<div className="line">
-				<h2>Development benchmarks</h2>
-				<small>
-					Preliminary · 2 seeds (42, 123) · 900 s · extended · 0.5 s steps · no
-					warm-up or drain
-				</small>
-			</div>
-			<div className="line setup">
-				<Choice
-					title={`Against ${controllerInfo(options, "native").name}`}
-					items={controllers({
-						...options,
-						controllers: options.controllers.filter(
-							(c) => c.id !== "native" && c.id in rows[0],
-						),
-					})}
-					value={controller}
-					select={pick}
-				/>
-				<Choice
-					title="Scenario"
-					items={{ all: "All profiles", ...choices(options.scenarios) }}
-					value={scenario}
-					select={filter}
-				/>
-				<Choice
-					title="Direction"
-					items={directions}
-					value={side}
-					select={(v) => {
-						choose(v);
-						if (
-							[
-								"collisions",
-								"teleports",
-								"uncleared",
-								"safety_overrides",
-							].includes(metric)
-						)
-							measure("mean_inclusive_s");
-					}}
-				/>
-				<Choice
-					title="Measure"
-					items={Object.fromEntries(
-						Object.entries(measures).filter(
-							([k]) =>
-								k !== "queue" &&
-								(side === "total" ||
-									![
-										"collisions",
-										"teleports",
-										"uncleared",
-										"safety_overrides",
-									].includes(k)),
-						),
-					)}
-					value={metric}
-					select={measure}
-				/>
-			</div>
-			<section>
+			<details className="validation">
+				<summary>Previous experiments and development results</summary>
+				<Qualification rows={qualified} />
+				<Validation options={options} />
 				<div className="line">
-					<b>
-						{measures[metric]} · {up ? "higher" : "lower"} favored
-					</b>
+					<h2>Development benchmarks</h2>
 					<small>
-						Change from {controllerInfo(options, "native").name} · equal seed
-						means
+						Preliminary · 2 seeds (42, 123) · 900 s · extended · 0.5 s steps ·
+						no warm-up or drain
 					</small>
 				</div>
-				<table>
-					<thead>
-						<tr>
-							<th>Profile</th>
-							<th>{controllerLabel(options, "native")}</th>
-							<th>{controllerLabel(options, controller)}</th>
-							<th>Difference</th>
-							<th>Change</th>
-							<th>Relative change</th>
-						</tr>
-					</thead>
-					<tbody>
-						{selected.map((r) => {
-							const d = delta(metric, r.native, value(r));
-							return (
-								<tr key={r.scenario}>
-									<td>{readable(r.scenario)}</td>
-									<Difference k={metric} a={r.native} b={value(r)} />
-									<td>
-										<div className="meter">
-											<div
-												style={{
-													width: `${Math.min(100, Math.abs(d.pct ?? 0))}%`,
-													background: d.better ? "var(--green)" : "#ff987e",
-												}}
-											/>
-										</div>
-									</td>
-								</tr>
-							);
+				<div className="line setup">
+					<Choice
+						title={`Against ${controllerInfo(options, "native").name}`}
+						items={controllers({
+							...options,
+							controllers: options.controllers.filter(
+								(c) => c.id !== "native" && c.id in rows[0],
+							),
 						})}
-					</tbody>
-				</table>
-				<p>
-					Selected profiles · Sum of seed means · {sum("fairness_overrides")}{" "}
-					fairness interventions · {sum("deadlines")} target excursions{" "}
-					{side === "total" &&
-						" · " +
-							sum("collisions") +
-							" collisions · " +
-							sum("teleports") +
-							" teleports"}
-				</p>
-				<small>
-					Preliminary simulation results. A lower junction delay can conceal
-					directional regressions. The detector covers 100 m. Bars cap at 100%.
-					Missing measurements and zero-denominator changes appear as dashes.
-				</small>
-			</section>
+						value={controller}
+						select={pick}
+					/>
+					<Choice
+						title="Scenario"
+						items={{ all: "All profiles", ...choices(options.scenarios) }}
+						value={scenario}
+						select={filter}
+					/>
+					<Choice
+						title="Direction"
+						items={directions}
+						value={side}
+						select={(v) => {
+							choose(v);
+							if (
+								[
+									"collisions",
+									"teleports",
+									"uncleared",
+									"safety_overrides",
+								].includes(metric)
+							)
+								measure("mean_inclusive_s");
+						}}
+					/>
+					<Choice
+						title="Measure"
+						items={Object.fromEntries(
+							Object.entries(measures).filter(
+								([k]) =>
+									k !== "queue" &&
+									(side === "total" ||
+										![
+											"collisions",
+											"teleports",
+											"uncleared",
+											"safety_overrides",
+										].includes(k)),
+							),
+						)}
+						value={metric}
+						select={measure}
+					/>
+				</div>
+				<section>
+					<div className="line">
+						<b>
+							{measures[metric]} · {up ? "higher" : "lower"} favored
+						</b>
+						<small>
+							Change from {controllerInfo(options, "native").name} · equal seed
+							means
+						</small>
+					</div>
+					<table>
+						<thead>
+							<tr>
+								<th>Profile</th>
+								<th>{controllerLabel(options, "native")}</th>
+								<th>{controllerLabel(options, controller)}</th>
+								<th>Difference</th>
+								<th>Change</th>
+								<th>Relative change</th>
+							</tr>
+						</thead>
+						<tbody>
+							{selected.map((r) => {
+								const d = delta(metric, r.native, value(r));
+								return (
+									<tr key={r.scenario}>
+										<td>{readable(r.scenario)}</td>
+										<Difference k={metric} a={r.native} b={value(r)} />
+										<td>
+											<div className="meter">
+												<div
+													style={{
+														width: `${Math.min(100, Math.abs(d.pct ?? 0))}%`,
+														background: d.better ? "var(--green)" : "#ff987e",
+													}}
+												/>
+											</div>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+					<p>
+						Selected profiles · Sum of seed means · {sum("fairness_overrides")}{" "}
+						fairness interventions · {sum("deadlines")} target excursions{" "}
+						{side === "total" &&
+							" · " +
+								sum("collisions") +
+								" collisions · " +
+								sum("teleports") +
+								" teleports"}
+					</p>
+					<small>
+						Preliminary simulation results. A lower junction delay can conceal
+						directional regressions. The detector covers 100 m. Bars cap at
+						100%. Missing measurements and zero-denominator changes appear as
+						dashes.
+					</small>
+				</section>
+			</details>
 		</div>
 	);
 }

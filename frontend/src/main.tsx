@@ -10,13 +10,10 @@ import {
 	X,
 } from "lucide-react";
 import { Header, Controls } from "./Controls.tsx";
-import { Sidebar } from "./Sidebar.tsx";
+import "./layout.css";
 import { useSession, type Session } from "./useSession.ts";
 import "./style.css";
 import "./research.css";
-const Diagnostics = lazy(() =>
-	import("./Diagnostics.tsx").then((m) => ({ default: m.Diagnostics })),
-);
 const Research = lazy(() => import("./Research.tsx"));
 import { layers } from "./render/layers.ts";
 const Workspace = lazy(() =>
@@ -88,14 +85,6 @@ function MapView({ session: s, hide }: { session: Session; hide: boolean }) {
 					Occupancy · mint &lt;40% · gold 40–74% · coral ≥75%
 				</div>
 			)}
-			<Suspense fallback={null}>
-				<Workspace key={s.status?.generation ?? 0} s={s} />
-			</Suspense>
-			{f && !s.expanded && (
-				<Suspense fallback={null}>
-					<Diagnostics key={f.generation} s={s} f={f} />
-				</Suspense>
-			)}
 			<div className="camera">
 				{(
 					[
@@ -144,12 +133,9 @@ function Dashboard() {
 					<Controls session={s} key={s.status?.generation ?? 0} />
 					<main>
 						<MapView session={s} hide={hide} />
-						<Sidebar
-							inspect={(approach) => s.scene.onSelect?.({ approach })}
-							warnings={() => s.scene.workspace?.("Warnings")}
-							f={s.frame}
-							stats={s.stats}
-						/>
+						<Suspense fallback={<p>Loading dashboard…</p>}>
+							<Workspace key={s.status?.generation ?? 0} s={s} />
+						</Suspense>
 					</main>
 				</>
 			) : (

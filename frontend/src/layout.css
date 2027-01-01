@@ -1,0 +1,259 @@
+main:has(.dock) {
+	display: flex;
+	gap: 0;
+}
+main > .map {
+	min-width: 0;
+	flex: 1;
+}
+.dock {
+	width: var(--dock);
+	display: flex;
+	min-width: min(365px, 42%);
+	flex-direction: column;
+	border: 1px solid var(--line);
+	border-radius: 0.7rem;
+	overflow: hidden;
+	background: var(--panel);
+}
+.dock.wide {
+	width: 100%;
+}
+main:has(.wide.dock) > .map {
+	position: absolute;
+	visibility: hidden;
+	width: 0;
+	height: 0;
+}
+.splitHandle {
+	width: 17px;
+	cursor: col-resize;
+	touch-action: none;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	background: transparent;
+	border: none;
+}
+main:has(.wide.dock) > .splitHandle {
+	display: none;
+}
+.splitHandle:before {
+	content: "";
+	width: 4px;
+	height: 44px;
+	background: #63758b;
+	border-radius: 8px;
+}
+.splitHandle:hover:before,
+.splitHandle:focus-visible:before {
+	background: var(--green);
+}
+.dockNav {
+	display: flex;
+	gap: 3px;
+	padding: 0.55rem;
+	border-bottom: 1px solid var(--line);
+	overflow: auto;
+}
+.dockNav button {
+	flex: 1;
+	justify-content: center;
+	font-size: clamp(12px, 0.87vw, 16px);
+	padding: 0.56rem 0.25rem;
+	color: #bbc9d7;
+	font-weight: 570;
+	border: 0;
+	background: none;
+	border-radius: 0.42rem;
+}
+.dockNav button:is(:hover, [aria-pressed="true"]) {
+	color: var(--green);
+	background: #18352f;
+}
+.highlights,
+.ranking,
+.liveDelta {
+	display: grid;
+	gap: 0.85rem;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.highlights section,
+.ranking section,
+.liveDelta section {
+	gap: 0.4rem;
+	padding: 1rem;
+}
+.highlights strong {
+	font-size: 1.7rem;
+	letter-spacing: -0.04em;
+}
+.ranking {
+	grid-template-columns: 1fr 1fr;
+}
+.ranking h3 {
+	font-size: 1.08rem;
+}
+.rankRow {
+	display: grid;
+	grid-template-columns: 43% 1fr 4.1rem;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.8rem;
+	flex: 1;
+	padding: 0.12rem 0;
+}
+.rankRow div {
+	height: 0.6rem;
+	background: #293543;
+	border-radius: 4px;
+}
+.rankRow i {
+	display: block;
+	height: 100%;
+	background: var(--green);
+	border-radius: 4px;
+	width: auto;
+}
+.rankRow b {
+	text-align: right;
+}
+.liveDelta {
+	grid-template-columns: repeat(3, 1fr);
+}
+.liveDelta section {
+	padding: 0.65rem 1rem;
+}
+.research .arm .values {
+	display: flex;
+	justify-content: center;
+	gap: 1rem;
+}
+.research .values strong {
+	display: inline;
+	font-size: 0.9rem;
+	margin-inline: 0.6rem;
+}
+.research .pair {
+	min-height: 21rem;
+	flex-basis: 45vh;
+}
+.research .arm .why {
+	min-height: 0;
+}
+.research .validation {
+	overflow: auto;
+}
+.research thead th {
+	position: sticky;
+	top: 0;
+	background: var(--panel);
+	z-index: 1;
+}
+.dock aside {
+	flex: 1;
+	gap: 0;
+	grid-template-columns: 1fr;
+	grid-template-rows: auto auto 1fr;
+	overflow: auto;
+}
+.dock section,
+.dock section.workspace,
+.dock section.diagnostics {
+	position: static;
+	width: 100%;
+	box-shadow: none;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+.dock aside section {
+	min-height: auto;
+	border-bottom: 1px solid var(--line);
+	gap: 0.3rem;
+	padding-block: 1.25vh;
+}
+.dock .workspace,
+.dock .diagnostics {
+	flex: 1;
+	min-height: 0;
+}
+.dock .diagnostics {
+	overflow: auto;
+}
+.dock .workspace .scroll {
+	max-height: none;
+}
+.dock .workspace dl {
+	background: transparent;
+}
+.dock .workspace .panelContent {
+	min-height: 10rem;
+}
+.dock .diagnostics .line {
+	gap: 0.4rem;
+}
+.dock .diagnostics .line button {
+	padding: 0.42rem;
+}
+.dock .workspace .tabs select {
+	min-width: 0;
+	width: auto;
+	flex: 0 1 auto;
+}
+.dock .workspace .tabs {
+	align-items: center;
+}
+@media (max-width: 940px), (max-height: 680px) {
+	main:has(.dock) {
+		flex-direction: column;
+		gap: 10px;
+	}
+	main:has(.dock) > .map {
+		flex: none;
+		height: 52vh;
+	}
+	.dock {
+		width: 100%;
+		min-height: 550px;
+	}
+	.splitHandle {
+		display: none;
+	}
+	.highlights {
+		grid-template-columns: 1fr 1fr;
+	}
+	.ranking,
+	.liveDelta {
+		grid-template-columns: 1fr;
+	}
+	header nav {
+		display: flex;
+		gap: 10px;
+	}
+	header {
+		flex-wrap: wrap;
+		height: auto;
+	}
+}
+
+.queueTrend {
+	display: flex;
+	align-items: flex-end;
+	height: clamp(40px, 6vh, 85px);
+	gap: 3px;
+	border-bottom: 1px solid var(--line);
+	margin-top: 6px;
+}
+.queueTrend div {
+	flex: 1;
+	background: #319881;
+	border-radius: 3px 3px 0 0;
+	min-height: 1px;
+}
+.queueTrend div:last-child {
+	background: var(--green);
+}
+.dock .workspace .panelContent {
+	flex: 1;
+}

@@ -27,6 +27,7 @@ The planned controller evaluation through Phase 5 is complete. The [live dashboa
 | 4.5 | Live AI dashboard integration | [Frozen B-123, independent reviews, diagnostics and synchronized comparison](docs/dashboard.md#restore-the-qualified-model) |
 | 4 (remaining) | Reinforcement learning | Future full-scale experiments through the same safety layer |
 | 5 | Controller comparison and evaluation | [Frozen independent evaluation, paired intervals and full results](docs/final_evaluation.md) |
+| UI | Dashboard organization | Resizable simulation sidebar, live pair differences and final results overview |
 | 6 | Computer vision integration | Prerecorded traffic observations validated against the common schema |
 | 7 | Traffic demand replay and robustness testing | Repeatable replay, demand shifts and missing observations |
 | 8 | Documentation and finalization | Fresh setup, reproducible demonstration, limitations and final report |

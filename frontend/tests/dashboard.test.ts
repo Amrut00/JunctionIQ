@@ -135,3 +135,23 @@ test("reconnect starts a fresh cursor and unmount cancels retries", async () => 
 	assert.equal(count, 2);
 	assert.equal(retryMs(100), 10000);
 });
+
+test("dock resize preserves the selected map center and relative zoom", () => {
+	const c = new Camera();
+	const g = { bounds: [-150, -150, 150, 150] } as Parameters<
+		Camera["resize"]
+	>[2];
+	c.resize(1200, 780, g);
+	c.zoom(2, 300, 195);
+	const center = () => [
+		(c.w / 2 - c.x) / c.scale,
+		(c.h / 2 - c.y) / c.scale,
+		c.scale / c.home,
+	];
+	const initial = center();
+	c.resize(720, 780, g, true);
+	assert.deepEqual(center(), initial);
+	c.action("fit");
+	c.resize(1200, 780, g, true);
+	assert.equal(c.scale, c.fitScale);
+});

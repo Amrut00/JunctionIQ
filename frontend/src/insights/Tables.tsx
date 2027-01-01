@@ -1,7 +1,6 @@
+import { duration, fmt } from "./format.ts";
 import { memo, useState } from "react";
 import {
-	duration,
-	fmt,
 	pretty,
 	type Group,
 	type Report,
@@ -34,7 +33,11 @@ export function Table({
 	select?: (name: string) => void;
 }) {
 	const [hidden, toggle] = useState<number[]>(() =>
-		columns.length > 8 ? columns.slice(7).map((_, i) => i + 7) : [],
+		columns[0] === "Group"
+			? columns.flatMap((_, i) => ([0, 1, 2, 4, 6].includes(i) ? [] : [i]))
+			: columns.length > 8
+				? columns.slice(7).map((_, i) => i + 7)
+				: [],
 	);
 	const [sort, set] = useState({ index: -1, dir: 1 });
 	const ordered = rows.slice();
@@ -253,7 +256,6 @@ export const Breakdown = memo(function Breakdown({
 }) {
 	return (
 		<>
-			<p>Select a row label to inspect it. Select a heading to sort.</p>
 			<Table
 				columns={[
 					"Group",

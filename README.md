@@ -68,7 +68,7 @@ Use a fresh output directory. The [training guide](docs/dqn_training.md) covers 
 .\.venv\Scripts\python.exe -m training.curves outputs/smoke
 ```
 
-Use Analytics in the header for the full workspace, or the map shortcut for split view. Check Warnings for active conditions and Settings for optional lane and vehicle overlays. Use Traffic to edit demand or Report to export JSON and CSV. See [metric definitions and the four measured fixed-time runs](docs/metrics.md). Reproduce them from the repository root with `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Restart older backend processes and run `npm.cmd ci` in frontend when upgrading.
+In Simulation, open **Analytics** in the sidebar. Drag the divider or use its arrow keys, then choose **Expand** for full width. Check **Fairness → Warnings** for active conditions and Settings for lane and vehicle overlays. Use **Controls** to edit demand and **Analytics → Report** for JSON and CSV. See [metric definitions and the four measured fixed-time runs](docs/metrics.md). Reproduce them from the repository root with `.\.venv\Scripts\python.exe -m benchmarks.preliminary`. Restart older backend processes and run `npm.cmd ci` in frontend when upgrading.
 
 ## Validate signal safety
 

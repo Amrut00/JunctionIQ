@@ -92,18 +92,18 @@ export class Scene {
 			},
 			{ signal: pointer.signal },
 		);
-		const resize = () => {
+		const resize = (preserve = false) => {
 			const w = host.clientWidth,
 				h = host.clientHeight;
 			if (!w || !h || !scene) return;
-			camera.resize(w, h, scene.geometry);
+			camera.resize(w, h, scene.geometry, preserve);
 			diagnostics.width = w;
 			diagnostics.height = h;
 			bg.width = w * resolution;
 			bg.height = h * resolution;
 			app.renderer.resize(w, h);
 		};
-		const observer = new ResizeObserver(resize);
+		const observer = new ResizeObserver(() => resize(true));
 		observer.observe(host);
 		let lastDraw = 0,
 			painted = false,

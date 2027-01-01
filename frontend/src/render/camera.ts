@@ -20,7 +20,12 @@ export class Camera {
 	cx = 0;
 	cy = 0;
 	dirty = true;
-	resize(w: number, h: number, g: Geometry) {
+	resize(w: number, h: number, g: Geometry, preserve = false) {
+		const focusX = (this.w / 2 - this.x) / this.scale;
+		const focusY = (this.h / 2 - this.y) / this.scale;
+		const zoom = this.scale / this.home;
+		const fit = this.scale === this.fitScale;
+		const restore = preserve && this.w > 0 && this.h > 0;
 		const [a, b, c, d] = g.bounds;
 		this.cx = (a + c) / 2;
 		this.cy = -(b + d) / 2;
@@ -28,7 +33,14 @@ export class Camera {
 		this.home = Math.min(w / 96, h / 78);
 		this.w = w;
 		this.h = h;
-		this.action("reset");
+		if (restore) {
+			this.scale = fit
+				? this.fitScale
+				: Math.max(this.fitScale, this.home * zoom);
+			this.x = w / 2 - focusX * this.scale;
+			this.y = h / 2 - focusY * this.scale;
+			this.dirty = true;
+		} else this.action("reset");
 	}
 	action(v: ViewAction) {
 		if (v === "in" || v === "out") {

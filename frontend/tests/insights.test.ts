@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { band } from "../src/render/layers.ts";
-import { duration, fmt, csv, appendSeries } from "../src/insights/data.ts";
+import { duration, fmt } from "../src/insights/format.ts";
+import { csv, appendSeries } from "../src/insights/data.ts";
 import { world, inside, pickLane } from "../src/render/selection.ts";
 import { Camera } from "../src/render/camera.ts";
 import type { Geometry } from "../src/types.ts";

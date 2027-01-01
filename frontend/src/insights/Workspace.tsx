@@ -1,12 +1,11 @@
+import { duration, fmt } from "./format.ts";
 import { useCallback, memo, useEffect, useState, lazy, Suspense } from "react";
-import { Activity, FileDown, SlidersHorizontal, X } from "lucide-react";
+import { FileDown, X } from "lucide-react";
 import { Badges } from "../Badges.tsx";
 import type { Session } from "../useSession.ts";
 import { sides, type Side } from "../types.ts";
 import {
-	duration,
 	exportReport,
-	fmt,
 	pretty,
 	type Group,
 	type Picked,
@@ -15,24 +14,63 @@ import {
 } from "./data.ts";
 import { Breakdown, Fairness, Overview, Table, Values } from "./Tables.tsx";
 import { Traffic } from "./Traffic.tsx";
-import { useRead } from "./fetch.ts";
+import { useRead, useSeries } from "./fetch.ts";
 import "./workspace.css";
 
+import { Sidebar } from "../Sidebar.tsx";
+import { Diagnostics } from "../Diagnostics.tsx";
 const History = lazy(() =>
 	import("./History.tsx").then((m) => ({ default: m.History })),
 );
-const tabs = [
-	"Overview",
-	"Approaches",
-	"Lanes",
-	"Movements",
-	"Vehicle types",
-	"Fairness",
-	"Warnings",
-	"History",
-	"Traffic",
-	"Report",
-];
+function QueueTrend({
+	generation,
+	live,
+	refresh,
+}: {
+	generation: number;
+	live: boolean;
+	refresh: number;
+}) {
+	const { samples, error } = useSeries(generation, live, refresh);
+	if (error) return <p role="status">{error}</p>;
+	if (!samples.length)
+		return <p>Queue history appears after playback starts.</p>;
+	const end = samples.at(-1)?.time_s ?? 0;
+	const points = samples
+		.filter((p) => p.time_s > end - 120)
+		.filter((_, i, a) => i % 10 === 0 || i === a.length - 1);
+	const bars = points.map((p) => ({
+		time: p.time_s,
+		count: sides.reduce((n, side) => n + Number(p[side] ?? 0), 0),
+	}));
+	const peak = Math.max(...bars.map((b) => b.count), 1);
+	return (
+		<>
+			<h3>Queue trend · {bars.at(-1)?.count} vehicles</h3>
+			<div className="queueTrend">
+				{bars.map((b) => (
+					<div
+						key={b.time}
+						style={{ height: `${(100 * b.count) / peak}%` }}
+						title={`${b.time} s · ${b.count} queued`}
+					/>
+				))}
+			</div>
+			<div className="flex justify-between">
+				<small>{duration(points[0].time_s)}</small>
+				<small>{duration(end)}</small>
+			</div>
+		</>
+	);
+}
+const groups = {
+	Traffic: ["Approaches", "Lanes", "Movements", "Vehicle types", "Overview"],
+	History: ["History"],
+	Fairness: ["Fairness", "Warnings"],
+	Report: ["Report"],
+};
+const defaultWidths = [29, 36, 45, 36];
+const views = ["Overview", "Decisions", "Analytics", "Controls"];
 const dimensions: Record<string, string> = {
 	Approaches: "approach",
 	Lanes: "lane",
@@ -337,6 +375,9 @@ function Panel({
 	return (
 		<>
 			{stamp(r.time_s)}
+			{tab === "Approaches" && (
+				<QueueTrend generation={generation} live={live} refresh={refresh} />
+			)}
 			{tab === "Report" ? (
 				<Summary r={r} />
 			) : tab === "Warnings" ? (
@@ -366,23 +407,43 @@ function Panel({
 }
 
 export function Workspace({ s }: { s: Session }) {
-	const [tab, open] = useState(""),
+	const [tab, open] = useState(s.expanded ? "Approaches" : ""),
 		[pick, set] = useState<Picked>({});
 	const scene = s.scene;
-	const [hidden, hide] = useState(false);
+	const mode =
+		tab === "" ? 0 : tab === "Decision" ? 1 : tab === "Traffic" ? 3 : 2;
+	const [widths, update] = useState(() =>
+		defaultWidths.map((fallback, index) => {
+			try {
+				const value = Number(localStorage.getItem(`junctioniq.dock.${index}`));
+				return value >= 26 && value <= 68 ? value : fallback;
+			} catch {
+				return fallback;
+			}
+		}),
+	);
+	const width = widths[mode];
 	useEffect(() => {
-		if (s.expanded) {
-			hide(false);
-			open((t) => t || "Overview");
-		}
-	}, [s.expanded]);
+		const timer = setTimeout(() => {
+			try {
+				localStorage.setItem(`junctioniq.dock.${mode}`, String(width));
+			} catch {
+				/* Browser storage may be disabled. */
+			}
+		}, 150);
+		return () => clearTimeout(timer);
+	}, [mode, width]);
+	function resize(value: number) {
+		update((old) =>
+			old.map((w, i) =>
+				i === mode ? Math.min(68, Math.max(26, Math.round(value))) : w,
+			),
+		);
+	}
 	useEffect(() => {
 		scene.workspace = (name) => {
-			hide(name === "hide");
-			if (name !== "hide") {
-				set({});
-				open(name);
-			}
+			set({});
+			open(name === "hide" ? "" : name);
 		};
 		return () => {
 			scene.workspace = undefined;
@@ -390,7 +451,6 @@ export function Workspace({ s }: { s: Session }) {
 	}, [scene]);
 	useEffect(() => {
 		scene.onSelect = (p) => {
-			hide(false);
 			set(p);
 			open("Overview");
 		};
@@ -407,77 +467,132 @@ export function Workspace({ s }: { s: Session }) {
 		open("Overview");
 	}, []);
 	const show = (name: string) => {
-		hide(false);
 		if (!name) s.expand(false);
 		set({});
 		open(name);
 	};
-	if (!s.status) return null;
+	const current = Object.entries(groups).find(([, list]) => list.includes(tab));
+	const select = (name: string) => {
+		s.expand(false);
+		show(name);
+	};
 	return (
 		<>
-			<div className="tools">
-				<button type="button" onClick={() => show("Overview")}>
-					<Activity />
-					Analytics
-				</button>
-				<button type="button" onClick={() => show("Traffic")}>
-					<SlidersHorizontal />
-					Traffic
-				</button>
-				<button type="button" onClick={() => show("Report")}>
-					<FileDown />
-					Report
-				</button>
-			</div>
-			{tab && !hidden && (
-				<section
-					className={`workspace ${s.expanded ? "expanded" : ""} ${pick.vehicle ? "inspection" : ""}`}
-					aria-label="Simulation insights"
-				>
-					<div className="panelTop">
-						<h2>
-							{pick.vehicle
-								? "Vehicle inspection"
-								: tab === "Traffic"
-									? "Traffic controls"
-									: tab === "Report"
-										? "Episode report"
-										: "Live analytics"}
-						</h2>
+			<button
+				type="button"
+				className="splitHandle"
+				aria-label="Resize sidebar with arrow keys or drag"
+				title="Drag to resize · double-click to reset"
+				onDoubleClick={() => resize(defaultWidths[mode])}
+				onKeyDown={(e) => {
+					if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+						e.preventDefault();
+						resize(width + (e.key === "ArrowLeft" ? 2 : -2));
+					}
+				}}
+				onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+				onPointerMove={(e) => {
+					if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+						const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+						if (rect) resize(((rect.right - e.clientX) * 100) / rect.width);
+					}
+				}}
+			/>
+			<div
+				className={s.expanded ? "dock wide" : "dock"}
+				style={{ "--dock": `${width}%` } as React.CSSProperties}
+			>
+				<div className="dockNav">
+					{views.map((name, i) => (
 						<button
 							type="button"
-							className="ml-auto mr-2"
-							onClick={() => s.expand(!s.expanded)}
+							key={name}
+							aria-pressed={i === mode}
+							onClick={() =>
+								select(["", "Decision", "Approaches", "Traffic"][i])
+							}
 						>
-							{s.expanded ? "Split view" : "Expand"}
+							{name}
 						</button>
-						<button
-							type="button"
-							aria-label="Close panel"
-							onClick={() => show("")}
+					))}
+				</div>
+				{mode === 0 ? (
+					<Sidebar
+						inspect={(approach) => scene.onSelect?.({ approach })}
+						warnings={() => show("Warnings")}
+						f={s.frame}
+						stats={s.stats}
+					/>
+				) : mode === 1 ? (
+					s.frame ? (
+						<Diagnostics s={s} f={s.frame} />
+					) : (
+						<p>Waiting for simulation…</p>
+					)
+				) : (
+					s.status && (
+						<section
+							className={s.expanded ? "workspace expanded" : "workspace"}
+							aria-label="Simulation insights"
 						>
-							<X />
-						</button>
-					</div>
-					{!pick.vehicle && (
-						<div className="chips tabs">
-							{tabs.map((t) => (
+							<div className="panelTop">
+								<h2>
+									{pick.vehicle
+										? "Vehicle inspection"
+										: mode === 3
+											? "Traffic controls"
+											: "Live analytics"}
+								</h2>
 								<button
 									type="button"
-									key={t}
-									onClick={() => show(t)}
-									aria-pressed={tab === t}
+									className="ml-auto mr-2"
+									onClick={() => s.expand(!s.expanded)}
 								>
-									{t}
+									{s.expanded ? "Split view" : "Expand"}
 								</button>
-							))}
-						</div>
-					)}
-					<div className="panelContent" key={tab}>
-						<Panel s={s} tab={tab} pick={pick} choose={choose} />
-					</div>
-				</section>
-			)}
+								<button
+									type="button"
+									aria-label="Close panel"
+									onClick={() => select("")}
+								>
+									<X />
+								</button>
+							</div>
+							{current && !pick.vehicle && (
+								<div className="chips tabs">
+									{Object.entries(groups).map(([label, list]) => (
+										<button
+											type="button"
+											key={label}
+											onClick={() => show(list[0])}
+											aria-pressed={label === current[0]}
+										>
+											{label}
+										</button>
+									))}
+									{current[1].length > 1 && (
+										<select
+											className="ml-auto"
+											aria-label="Breakdown"
+											value={tab}
+											onChange={(e) => show(e.target.value)}
+										>
+											{current[1].map((t) => (
+												<option key={t} value={t}>
+													{t === "Overview" ? "Custom filters" : t}
+												</option>
+											))}
+										</select>
+									)}
+								</div>
+							)}
+							<div className="panelContent" key={tab}>
+								<Panel s={s} tab={tab} pick={pick} choose={choose} />
+							</div>
+						</section>
+					)
+				)}
+			</div>
 		</>
 	);
 }
