@@ -48,22 +48,42 @@ This completes the standard installation. Simulation starts with Fixed Timer and
 
 ## Optional AI
 
-AI V3.1-B — Expert Guided requires PyTorch and the original private B-123 checkpoint. Neither the main branch nor the research archive distributes weights. Only use a trusted copy of the qualified artifact. If you do not have it, skip this section.
-
-From the repository root, place the supplied file at `outputs/imitation445/B-123/best.pt`. To restore from a private backup containing the same folder layout, run the following with the server stopped.
+To enable **AI V3.1-B — Expert Guided** in Simulation and Compare, stop the backend and run these commands from the repository root. The model runs locally on CPU.
 
 ```powershell
-$backup = Read-Host 'Private backup root'
-$file = 'outputs/imitation445/B-123/best.pt'
-$source = Join-Path $backup $file
-$sha = 'b01402a2c1fc8de274ccf68f94a610b2298bbdea8b6fd70ecd91877e1469412a'
-if ((Get-FileHash -LiteralPath $source).Hash -ne $sha) { throw 'Wrong checkpoint' }
-New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
-Copy-Item -LiteralPath $source -Destination $file
 & .\.venv\Scripts\python.exe -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-The loader checks the 500,565-byte file, SHA-256, schema and network shape before enabling selection. The model runs locally on CPU. Each episode maintains independent detector history. On eligible whole seconds, the policy evaluates legal choices. A single legal action bypasses inference. Scores are masked logits, not calibrated probabilities. The supervisor owns every controlled transition.
+Download the [model-v1.0.0 installer](https://github.com/Amrut00/JunctionIQ/releases/download/model-v1.0.0/Install-Model.ps1) and verify its SHA-256 before running it. This block does both.
+
+```powershell
+$release = 'https://github.com/Amrut00/JunctionIQ/releases/download/model-v1.0.0'
+New-Item -ItemType Directory -Force outputs | Out-Null
+$installer = '.\outputs\Install-Model.ps1'
+Invoke-WebRequest -UseBasicParsing "$release/Install-Model.ps1" -OutFile $installer
+if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne '964e4e7e501747db91b34001c2494de667bd485aa3fe01d75f8bd4ed6587a32a') {
+    throw 'Installer checksum mismatch'
+}
+& $installer
+```
+
+The installer verifies the model before moving it to `outputs/imitation445/B-123/best.pt`. It preserves either verified B-123 checkpoint. If a download stops, rerun the block. If the file is unrecognized, move it to a backup location first.
+
+### Manual installation
+
+If local policy blocks scripts, install PyTorch as above and download [best.pt](https://github.com/Amrut00/JunctionIQ/releases/download/model-v1.0.0/best.pt) from the [GitHub Release](https://github.com/Amrut00/JunctionIQ/releases/tag/model-v1.0.0). Save it as `best.pt` in the repository root and run the following. The command checks the 499,605-byte export against the [published checksum](https://github.com/Amrut00/JunctionIQ/releases/download/model-v1.0.0/SHA256SUMS.txt) and refuses to overwrite an existing model.
+
+```powershell
+$file = Get-Item -LiteralPath .\best.pt -ErrorAction Stop
+$sha = '93b36e77a712e87beae598997bb4e1ec09c0508be251921d2d5035adddd5f485'
+if ($file.Length -ne 499605 -or (Get-FileHash $file.FullName -Algorithm SHA256).Hash -ne $sha) {
+    throw 'Model verification failed. Download best.pt again.'
+}
+$dir = New-Item -ItemType Directory -Force outputs/imitation445/B-123
+[IO.File]::Move($file.FullName, (Join-Path $dir.FullName 'best.pt'))
+```
+
+Start the backend and refresh the dashboard. Select **AI V3.1-B — Expert Guided** and open **Decisions** during playback. Each episode has independent detector history. The policy reviews legal choices at eligible whole seconds. A single legal action bypasses inference. Scores are uncalibrated logits. The safety supervisor authorizes transitions.
 
 ## Launch
 
@@ -98,6 +118,6 @@ Open `http://127.0.0.1:5173`. Wait for **SUMO connected**. The default URL confi
 
 - **SUMO fails to start** · Check both executable paths above and the pinned Python packages. Allow local TraCI sockets. Run one backend worker only.
 - **Dashboard disconnected** · Check `http://127.0.0.1:8000/health`, the server logs and ports 8000 and 5173. Refresh after restarting the backend. Keep the server on loopback.
-- **AI disabled** · Inspect the controller message, check the file digest and run `& .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__)"`. Restart the backend and refresh. The application does not substitute another controller.
+- **AI disabled** · Use the release revision or newer, check the model path and SHA-256 and run `& .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__)"`. Restart the backend and refresh. The application does not substitute another controller.
 - **Blank comparison** · Wait for both workers to start. Close stale comparison tabs and reset the pair if necessary. Each pair needs two SUMO processes.
 - **Build problems** · From `frontend`, run `npm.cmd ci`, `npm.cmd run typecheck`, `npm.cmd run lint` and `npm.cmd run build`. Use the committed lockfile.

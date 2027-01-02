@@ -178,3 +178,9 @@ Follow the [archived setup](https://github.com/Amrut00/JunctionIQ/blob/b80698369
 We prepared an inference-only B-123 checkpoint locally. It retains the schema, variant and ten parameter tensors. The loader verifies the exact size and SHA-256 of either qualified file before loading. Both produced identical logits on 3,100 masked inputs. On Heavy with development seed 42, all 1,800 half-second decision, signal and queue samples and the final comparison against V5 matched apart from wall-clock timing.
 
 Expanded neural scores inherited the overlay positioning intended for metric definitions. Scoping that rule to the queue panel keeps scores inside the scrolling decision history. Chrome WebGL checks at 1366×768 and 1920×1080 confirmed that all four tabs remained accessible after expanding scores and resizing the sidebar.
+
+### Public model distribution
+
+We published [AI V3.1-B — Expert Guided](https://github.com/Amrut00/JunctionIQ/releases/tag/model-v1.0.0) as `model-v1.0.0` with the inference-only B-123 checkpoint, SHA-256 checksum and PowerShell installer. The model stays outside Git. The [installation guide](USAGE.md#optional-ai) covers automatic and manual setup.
+
+In a fresh Windows clone, Chrome ran SUMO with AI disabled before installation. The published installer retrieved the verified 499,605-byte file and preserved it on a second run. With CPU PyTorch 2.11.0, Simulation displayed neural scores during a Balanced run on development seed 42. Compare loaded the AI controller and advanced both simulations on matched demand. The manual download passed the same checksum check.

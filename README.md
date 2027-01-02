@@ -33,7 +33,7 @@ The supervisor enforces timing, clearance and service constraints for the five c
 
 Follow the [Windows installation and launch guide](USAGE.md#installation), then open the dashboard at `http://127.0.0.1:5173`. Choose **Heavy**, seed **42**, and run Fixed Timer alongside Congestion Aware in Compare. Watch how the queue and crossing charts change during a green extension.
 
-All five conventional controllers and the published results work after setup. Live AI requires [optional PyTorch and the separately supplied B-123 checkpoint](USAGE.md#optional-ai). Weights are excluded from Git.
+All five conventional controllers and the published results work after setup. For live AI, [Download AI Model](https://github.com/Amrut00/JunctionIQ/releases/tag/model-v1.0.0) and follow the [PowerShell instructions](USAGE.md#optional-ai) to install CPU PyTorch and verify B-123.
 
 ## Measured results
 
