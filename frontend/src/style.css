@@ -381,13 +381,15 @@ details {
 	color: #aab6c6;
 }
 details[open] {
-	position: absolute;
-	inset: 0;
 	background: var(--panel);
 	padding: 1.3rem;
 	font-size: 0.9rem;
 	border-radius: inherit;
 	overflow: auto;
+}
+.queues details[open] {
+	position: absolute;
+	inset: 0;
 }
 p {
 	margin-top: 0.9rem;

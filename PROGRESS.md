@@ -172,3 +172,9 @@ git worktree add --detach ../JunctionIQ-research b806983696df4c1d1960341dfd16e04
 ```
 
 Follow the [archived setup](https://github.com/Amrut00/JunctionIQ/blob/b806983696df4c1d1960341dfd16e041fda7316f/README.md) and the study-specific instructions there. Generated datasets, model weights, local logs and installed dependencies were excluded from Git throughout. Reproducing studies that consume those inputs requires restoring them or following the archived preparation steps.
+
+### Model distribution preparation and sidebar fix
+
+We prepared an inference-only B-123 checkpoint locally. It retains the schema, variant and ten parameter tensors. The loader verifies the exact size and SHA-256 of either qualified file before loading. Both produced identical logits on 3,100 masked inputs. On Heavy with development seed 42, all 1,800 half-second decision, signal and queue samples and the final comparison against V5 matched apart from wall-clock timing.
+
+Expanded neural scores inherited the overlay positioning intended for metric definitions. Scoping that rule to the queue panel keeps scores inside the scrolling decision history. Chrome WebGL checks at 1366×768 and 1920×1080 confirmed that all four tabs remained accessible after expanding scores and resizing the sidebar.

@@ -50,6 +50,7 @@ main:has(.wide.dock) > .splitHandle {
 	background: var(--green);
 }
 .dockNav {
+	flex-shrink: 0;
 	display: flex;
 	gap: 3px;
 	padding: 0.55rem;
@@ -167,6 +168,9 @@ main:has(.wide.dock) > .splitHandle {
 	border-radius: 0;
 	background: transparent;
 }
+.dock aside .queues {
+	position: relative;
+}
 .dock aside section {
 	min-height: auto;
 	border-bottom: 1px solid var(--line);
@@ -180,6 +184,7 @@ main:has(.wide.dock) > .splitHandle {
 }
 .dock .diagnostics {
 	overflow: auto;
+	overflow-wrap: anywhere;
 }
 .dock .workspace .scroll {
 	max-height: none;
