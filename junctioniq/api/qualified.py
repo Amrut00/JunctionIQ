@@ -1,10 +1,7 @@
 """Local dashboard adapter for the single qualified student. Torch is optional."""
-from hashlib import sha256
-from io import BytesIO
 from math import isfinite
-from pathlib import Path
-from threading import Lock
 
+from junctioniq.ai.checkpoint import Unavailable, weights
 from junctioniq.common.catalog import badges
 from junctioniq.controllers import Action
 from junctioniq.controllers.registry import Entry, REGISTRY
@@ -12,43 +9,6 @@ from junctioniq.safety import Timing
 
 KEY = "expert_guided"
 NAME = "AI V3.1-B — Expert Guided"
-FILE = Path(__file__).resolve().parents[2]/"outputs/imitation445/B-123/best.pt"
-SHA = "b01402a2c1fc8de274ccf68f94a610b2298bbdea8b6fd70ecd91877e1469412a"
-_lock = Lock()
-_cached = None
-
-
-class Unavailable(ValueError):
-    pass
-
-
-def weights():
-    global _cached
-    with _lock:
-        try:
-            stat = FILE.stat()
-            stamp = (FILE, stat.st_size, stat.st_mtime_ns)
-            if _cached and _cached[0] == stamp:
-                return _cached[1]
-            if stat.st_size != 500565:
-                raise Unavailable("AI disabled. Restore the qualified B-123 checkpoint.")
-            data = FILE.read_bytes()
-        except OSError as exc:
-            raise Unavailable("AI disabled. Missing or unreadable outputs/imitation445/B-123/best.pt.") from exc
-        if sha256(data).hexdigest() != SHA:
-            raise Unavailable("AI disabled. B-123 checkpoint integrity check failed.")
-        try:
-            from training.imitation import load
-            net = load(BytesIO(data))
-            if net.variant != "B" or net.width != 95:
-                raise ValueError("Unexpected architecture")
-            net.requires_grad_(False)
-        except (ImportError, OSError) as exc:
-            raise Unavailable("AI disabled. Install the optional PyTorch dependencies and restart.") from exc
-        except Exception as exc:
-            raise Unavailable("AI disabled. Cannot load B-123 with this PyTorch installation.") from exc
-        _cached = stamp, net
-        return net
 
 
 class LiveStudent:
@@ -57,7 +17,7 @@ class LiveStudent:
     def __init__(self):
         net = weights()
         import torch
-        from training.student import Independent
+        from junctioniq.ai.policy import Independent
         if torch.get_num_threads() != 1:
             torch.set_num_threads(1)
         self.policy = Independent(net)
@@ -72,7 +32,7 @@ CONTROLLERS = {**REGISTRY, KEY: Entry(NAME, "Frozen B-123 · CPU · independent 
                "ai", LiveStudent, {"inputs": 95, "interval": 1}, ("neural",), timing=Timing(interval=1))}
 
 
-# Published primary means from docs/independent_qualification_results.md.
+# Published primary means from the independent timing study.
 QUALIFICATION = [
     dict(name=name, delay_s=delay, veh_h=flow, wait95_s=wait)
     for name, delay, flow, wait in (

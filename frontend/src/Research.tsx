@@ -779,12 +779,8 @@ function Bench({ options }: { options: Options }) {
 					<Validation options={options} />
 					<h2>Local rule-based results unavailable</h2>
 					<p>
-						From the project root run this PowerShell command and reopen
-						Benchmarks.
+						Check the local backend connection and reopen Benchmarks.
 					</p>
-					<code>
-						.\.venv\Scripts\python.exe -m benchmarks.saturation --workers 4
-					</code>
 				</details>
 			</section>
 		);

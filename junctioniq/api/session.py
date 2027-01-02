@@ -10,7 +10,7 @@ from time import monotonic
 
 from junctioniq.simulation.runner import Runner
 from junctioniq.simulation.demand import load, presets
-from junctioniq.simulation.actuated import PROFILES, profile
+from junctioniq.simulation.profiles import PROFILES, profile
 from . import qualified
 from .diagnostics import Decisions, fleet, timing
 

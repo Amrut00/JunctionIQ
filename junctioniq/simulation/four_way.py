@@ -1,29 +1,20 @@
-"""Build, replay or view the balanced intersection from the repository root."""
-
-import argparse
-import json
+"""Build the junction network and construct seeded SUMO routes."""
 import os
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .demand import TURNS, TYPES, arrivals, validate
-from scripts.check_environment import HOME, ROOT
+from junctioniq.common.observations import DIRECTIONS as SIDES
+from .demand import ROOT as SCENE, TURNS, arrivals, validate
 
-SCENE = ROOT / "scenarios" / "four_way"
-GENERATED = SCENE / "generated"
+HOME = SCENE.parents[1] / "tools" / "1.29.0" / "sumo"
 CONFIG = SCENE / "four_way.sumocfg"
-SIDES = ("north", "east", "south", "west")
 ENV = dict(os.environ, SUMO_HOME=str(HOME))
 
 
 def binary(name: str) -> Path:
     return HOME / "bin" / f"{name}.exe"
-
-
-def settings() -> dict:
-    return json.loads((SCENE / "balanced.json").read_text())
 
 
 def write_xml(root: ET.Element, path: Path) -> None:
@@ -52,11 +43,6 @@ def movement_links(net, extended):
     if set(mapping) != expected or set(owners) != set(range(len(owners))):
         raise ValueError("Unexpected movement set or signal indices")
     return mapping
-
-
-def links(net):
-    """Phase 1.1 compatibility for legacy lane-index callers."""
-    return {(a, i): idx for (a, _, i, _), idx in movement_links(net, False).items()}
 
 
 def type_files(cfg):
@@ -113,24 +99,3 @@ def demand(cfg: dict) -> ET.Element:
     root = ET.Element("routes")
     root.extend(sorted(vehicles, key=lambda v: float(v.get("depart"))))
     return root
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "run", "gui"))
-    cfg = settings()
-    parser.add_argument("--seed", type=int, default=cfg["seed"])
-    args = parser.parse_args()
-    cfg["seed"] = args.seed
-    routes = demand(cfg)
-    build_network(cfg, GENERATED / "cross.net.xml")
-    write_xml(routes, GENERATED / "balanced.rou.xml")
-    print(f"Scheduled {len(routes)} vehicles, seed {args.seed}", flush=True)
-    if args.action != "build":
-        exe = binary("sumo-gui" if args.action == "gui" else "sumo")
-        subprocess.run([exe, "-c", CONFIG, "--seed", str(args.seed), "--start"],
-                       env=ENV, check=True, timeout=120 if args.action == "run" else None)
-
-
-if __name__ == "__main__":
-    main()

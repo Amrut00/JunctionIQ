@@ -36,7 +36,10 @@ checkpoints/
 *.pt
 *.pth
 *.onnx
-/training/models/
+/.research/
+*.safetensors
+*.weights
+*.bin
 /datasets/
 /data/raw/
 /data/downloads/
@@ -44,9 +47,6 @@ outputs/
 *.tripinfo.xml
 *.fcd.xml
 *.netstate.xml
-/evaluation/results/
-/benchmarks/tmp/
 /scenarios/four_way/generated/
-/training/experiments/
 events.out.tfevents.*
 *.ckpt

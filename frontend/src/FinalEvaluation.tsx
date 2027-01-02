@@ -1,5 +1,5 @@
 import { useState } from "react";
-import result from "../../docs/final_summary.json";
+import result from "./final_summary.json";
 import { readable } from "./research.ts";
 
 const labels = [

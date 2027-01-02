@@ -1,7 +1,0 @@
-{
-  "budget": 3200,
-  "sync": 250,
-  "evaluate": 3200,
-  "checkpoint": 1000,
-  "threads": 1
-}

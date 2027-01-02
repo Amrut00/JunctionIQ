@@ -1,15 +1,17 @@
 """Independent, demand-matched lockstep simulations and local result validation."""
 from contextlib import ExitStack
 import csv
+import gzip
+import json
 from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from benchmarks.actuated import Trace, comparison
+from junctioniq.simulation.comparison import KEYS, Trace, comparison
 from junctioniq.common.observations import DIRECTIONS
 from junctioniq.controllers.registry import REGISTRY
-from junctioniq.simulation.actuated import PROFILES, profile
+from junctioniq.simulation.profiles import PROFILES, profile
 from junctioniq.simulation.runner import Runner
 from . import qualified
 from .diagnostics import Decisions, fleet
@@ -85,10 +87,12 @@ class Pair:
 
 def results(path=None):
     """Validate either the original four-arm matrix or the expanded study."""
+    if path is None and not STUDY.exists() and not RESULTS.exists():
+        with gzip.open(Path(__file__).with_name("development.json.gz"), "rt", encoding="utf8") as f:
+            return json.load(f)
     if path is None:
         path = STUDY if STUDY.exists() else RESULTS
     labels = tuple(k for k in REGISTRY if path == STUDY or k != "saturation")
-    from benchmarks.actuated import KEYS
     rows, seen = [], set()
     expect = {(n, seed): sha256(ET.tostring(profile(n, seed, 900)[1])).hexdigest()
               for n in PROFILES for seed in (42, 123)}

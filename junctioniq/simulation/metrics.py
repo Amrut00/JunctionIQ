@@ -6,7 +6,6 @@ from statistics import fmean, median
 import numpy as np
 import traci.constants as tc
 
-from junctioniq.common.observations import DIRECTIONS
 from .observations import Observer
 
 
